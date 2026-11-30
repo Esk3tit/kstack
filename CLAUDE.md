@@ -70,7 +70,7 @@ Rankings, higher = better, so a high cost score means cheap. Cost reflects what 
 | model | cost | intelligence | taste |
 |---|---|---|---|
 | gpt-6.2-sol (high reasoning) | 10 | 8 | 6 |
-| gpt-6.2-astra (high reasoning) | 7 | 9 | 7 |
+| gpt-6.2-astra (high reasoning) | 5 | 9 | 7 |
 | sonnet-5 | 3 | 5 | 7 |
 | opus-5.5 | 6 | 7 | 8 |
 | fable-5.2 | 3 | 9 | 9 |
@@ -80,10 +80,10 @@ How to apply:
 - Cost should never block using the right model for the job. Lean on the cheaper and faster options to explore widely — gather information, prototype, spike, and run competing hypotheses in parallel — then, once you've settled on the best approach empirically and through a data-driven read of the results, move the finalized work onto the stronger, more expensive model. When the axes genuinely conflict for anything that ships, intelligence > taste > cost.
 - Bulk/mechanical work (clear-spec implementation, data analysis, migrations): gpt-6.2-sol (high reasoning) - it's very cheap and token efficient.
 - Anything user-facing (UI, copy, API design) needs taste ≥ 7.
-- Reviews of plans/implementations: opus-5.5, optionally gpt-6.2-astra (high reasoning) as an extra independent perspective.
+- Reviews of plans/implementations: opus-5.5, optionally gpt-6.2-sol (high reasoning) as an extra independent perspective.
 - Fable reviews in a PR loop run in its tail when the agent judges the changes warrant one, and at its design pause; any other Fable subagent needs my ask or approval.
 - Never use Haiku.
-- Mechanics: the GPT models are handled natively via the `openai/codex-plugin-cc` plugin inside Claude Code, which reads your user-level `~/.codex/config.toml`. Pass `--model` on every Codex call that starts a run, so its model stays pinned whatever that config's default becomes: `gpt-6.2-astra` for reviews (`/codex:review`, `/codex:adversarial-review`, the companion's `review` / `adversarial-review`, `/codexloop` rounds run from Claude Code, a review run through the companion's `task`), and `gpt-6.2-sol` for implementation and all other Codex work (`/codex:rescue`, the companion's `task`). Avoid writing custom bash scripts; instead, utilize the plugin's built-in tools and skills:
+- Mechanics: the GPT models are handled natively via the `openai/codex-plugin-cc` plugin inside Claude Code, which reads your user-level `~/.codex/config.toml`. Pass `--model gpt-6.2-sol` on every Codex call you start, so its model stays pinned whatever that config's default becomes: reviews (the companion's `review` / `adversarial-review`, `/codexloop` rounds run from Claude Code, a review run through the companion's `task`), implementation (`/codex:rescue`, the companion's `task`) and all other Codex work. gpt-6.2-astra spends far more OpenAI quota per run, so it runs only when I name it (e.g. `/codexloop --model gpt-6.2-astra`), whatever the escalation permission above allows. Avoid writing custom bash scripts; instead, utilize the plugin's built-in tools and skills:
     - `/codex:review` - Run non-destructive, read-only code quality assessments. Supports `--base <ref>` for branch analysis.
     - `/codex:adversarial-review` - Perform a skeptical design review to pressure-test tradeoffs, auth, and reliability. Append custom focus text at the end of the command to steer the focus.
     - `/codex:rescue` - Subcontract active debugging, multi-file refactoring, or implementation loops to Codex when a second pass is required.
