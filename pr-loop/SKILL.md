@@ -55,6 +55,8 @@ Done when every PR whose diff changes what a user sees or does carries evidence 
 
 ## 6. The tail
 
+A repo can name a **ready label** in `docs/agents/ci.md`: the label that runs its slow CI suites. Once steps 1–5 are done on a PR's head with Codex clean on it, add that label if the PR lacks it, and wait for the CI run it starts: its checks share names with the earlier run's, so count only those started after the label.
+
 This step starts once steps 1–5 are done on a PR's head with Codex clean on it and every required CI check that is neither a review bot's nor a deploy ([COMMENTS.md](COMMENTS.md), **Reviewers vs. deploys**) finished: one of those gone red sends it back to step 3 first; otherwise one still `PENDING` sends it straight to step 7. Then run `log.sh --check <head> <pr>`, handling a moved head or an error as step 7's item 3 does, and run [TAIL.md](TAIL.md) on that head.
 
 Once Standards, Spec and Fable finish, commit their fixes and take them through step 1, whose push waits out the final-pass reviews; then run step 3, which works those reviewers' findings. Steps 4 and 5 follow for what the fixes touch, and this step runs again, on the head they settle on, until its Done holds.
