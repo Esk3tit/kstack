@@ -6,6 +6,6 @@ Read this when the repo's `docs/agents/ci.md` names a timings label (the label t
 
 **At step 7, item 2.** Before refreshing the facts block, write the run's state into the PR description: its result, naming the branch commit it measured; or that it ended without a result, with the cause; or that it is still running, with its link.
 
-Whenever you read its result, a budget it reports over is a finding worked like any other. Once a finding first read at step 7 is worked, start step 7 again from item 1.
+Whenever you read its result, a budget it reports over is a finding worked like any other. Once a finding first read at step 7 is worked, start step 7 again from item 1, going through steps 3 to 6 first when its fix changes the code.
 
 Done when the PR description states one of those three, as the run stood when item 2 wrote it.
