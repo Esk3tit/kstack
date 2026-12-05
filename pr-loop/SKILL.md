@@ -61,7 +61,7 @@ This step starts once steps 1–5 are done on a PR's head with Codex clean on it
 
 Once Standards, Spec and Fable finish, commit their fixes and take them through step 1, whose push waits out the final-pass reviews; then run step 3, which works those reviewers' findings. Steps 4 and 5 follow for what the fixes touch, and this step runs again, on the head they settle on, until its Done holds.
 
-Done when the check, run again, exits 0, or 3 with every pass it names recorded `not-reviewed` by this run; each head's Fable call is logged; every finding is fixed, logged as rejected with a reason, or logged with result `open` as a question for the user; each final-pass reviewer is done (TAIL.md, **The final pass**, "It's done"); and, when the repo names a timings label and the PR sets out to make pages faster, the PR description quotes a timings run's result and the PR head it measured, or says that the run ended without a result and why, or was still running at its deadline.
+Done when the check, run again, exits 0, or 3 with every pass it names recorded `not-reviewed` by this run; each head's Fable call is logged; every finding is fixed, logged as rejected with a reason, or logged with result `open` as a question for the user; each final-pass reviewer is done (TAIL.md, **The final pass**, "It's done"); and, when the repo names a timings label and the PR sets out to make pages faster, the PR description quotes a timings run's result and the PR head it measured, or says that the run ended without a result and why, or was still running at its deadline, with its link.
 
 ## 7. Recap and hand-back
 
