@@ -11,7 +11,7 @@ Inside T3, follow its injected orchestration instructions instead of the native 
 Classify every check and comment source by name into exactly one bucket — the loop gates on **reviewers** and is blind to **deploys**:
 
 - **Reviewers** (gate the loop): code-review bots/agents — Gemini Code Assist, CodeRabbit, Greptile, Codex / cloud PR review, Cursor Bugbot, Sentry — plus lint/format and test check-runs — Prettier, ESLint, Ruff, pytest, vitest, Playwright. A failing lint or test is a real finding to fix.
-- **Deploys** (never wait on, never gate): CI/CD pipeline jobs — preview-environment deployments, build/publish, Docker image builds, infra provisioning. A pending or red deploy never blocks convergence and is never a finding.
+- **Deploys** (never wait on, never gate): CI/CD pipeline jobs — preview-environment deployments, build/publish, Docker image builds, infra provisioning — and a repo's timings check ([TIMINGS.md](TIMINGS.md)), whose outcome step 7 reports instead. A pending or red deploy never blocks convergence and is never a finding.
 
 ## Review-body items
 
