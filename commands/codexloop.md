@@ -95,11 +95,11 @@ Inside T3, each delegated round's brief names its scope (for fixes, the last rev
 
 ### Design pause
 
-Five fixing rounds clustered in one area say the design is edge-case-prone, and the next move is a simpler design rather than another round. Once the rules above pick a round, run this check before it starts. A **pause row** is a decision-log row whose decision starts `design pause`, with a round row's fields apart from those named here.
+Five fixing rounds clustered in one area say the design is edge-case-prone, and the next move is a design that removes the cause rather than another round. Once the rules above pick a round, run this check before it starts. A **pause row** is a decision-log row whose decision starts `design pause`, with a round row's fields apart from those named here.
 
 1. Read the branch's last pause row. While its result is `open`, only a reply the user gave after it lets the run go on: log that reply as a pause row with source `you`, decision `design pause answered on <branch>: <the answer>` and result `accepted`. With no reply, exit `STATUS=PAUSED`.
 2. Count the branch's round rows that say `fixed`, from its last `accepted` pause row, or else from its first round row. With fewer than five, the round starts.
-3. At five or more, lay those rounds' accepted findings side by side. When most are edge cases of the same state, flow or component, they cluster: log a pause row with decision `design pause after round <n> on <branch>: <the area>` and result `open`, exit `STATUS=PAUSED`, and bring the user the cluster, its root cause and a simpler shape. Otherwise log that row with result `accepted`, and the round starts.
+3. At five or more, lay those rounds' accepted findings side by side. When most are edge cases of the same state, flow or component, they cluster: log a pause row with decision `design pause after round <n> on <branch>: <the area>` and result `open`, exit `STATUS=PAUSED`, and bring the user the cluster, its root cause and the **lever** that removes that cause: a tool that does what a recipe asks people to remember, a check that enforces a rule, or a recorded field the fixes kept inferring. Recommend the lever whatever its size; a smaller patch goes beside it only as this PR's stopgap. Otherwise log that row with result `accepted`, and the round starts.
 
 Done when the round has started or the run has exited `PAUSED`.
 
