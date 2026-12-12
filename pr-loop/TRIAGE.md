@@ -4,7 +4,7 @@ Read this before you fix or reject a review finding, whichever pass raised it.
 
 A finding can be true and still not be **worth fixing**. It is worth fixing when someone would really hit it, and the harm to them outweighs the code, tests and docs the fix leaves behind. A rejection that names its step below is finished work, as good as a fix.
 
-Take the steps in order and stop at the first that settles the finding. For a missing test, suppose the code it covers breaks and triage that failure. A wrong fact, unclear wording or a misleading name has no path to look for, so it starts at step 4.
+Take the steps in order and stop at the first that settles the finding. For a missing test, suppose the code it covers breaks and triage that failure. A wrong fact, unclear wording, a misleading name or code nobody needs has no path to look for, so it starts at step 4.
 
 1. **What reaches it?** Name the path: this person or job does this, and the code, data and settings, as they are or are planned to be, then do that. Read or run the code to find it. A reviewer's reproduction shows the code can fail, not that anything takes that path.
    - Someone sending a request by hand is a path to anything they can reach, and step 2 judges what they gain.

@@ -131,7 +131,7 @@ Done when the round has started or the run has exited `PAUSED`.
 
    **b. Run the review call** from the Reviewer section with this focus text, plus, under `--until-converged`, the round's scope and focus lines from **Round scope**:
    ```bash
-   FOCUS="Review for defects worth fixing, by the triage rules below, which the author applies to your findings. In each finding, name the path that reaches it in today's code, data and live settings, who or what takes that path, and the harm. Report a grave harm whose path you could not confirm, saying so. $(cat ~/.agents/skills/pr-loop/TRIAGE.md)"
+   FOCUS="Review for defects worth fixing, by the triage rules below, which the author applies to your findings. In each finding, name the path that reaches it (step 1), who or what takes it, and the harm. Report a grave harm whose path you could not confirm, saying so. $(cat ~/.agents/skills/pr-loop/TRIAGE.md)"
    PINS=$(~/.claude/skills/recap-pr/log.sh --pins)  # the user's settled decisions; /pr-loop puts RECAP_PIN_KEYS='<keys>' in front
    [ -n "$PINS" ] && FOCUS="$FOCUS Settled decisions (do not re-open; report only defects within them): $PINS"
    REJECTED=$(~/.claude/skills/recap-pr/log.sh --rejected)  # earlier rounds' rejected findings, by ID
