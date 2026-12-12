@@ -10,9 +10,9 @@ Inside T3, follow its injected instructions for app-owned review rounds and PR t
 ## Purpose
 Have a reviewer from the **other model family** review the current PR or branch, then fix any **real** findings it reports. Repeat until the reviewer returns no substantive findings (or the max iteration cap is hit). The loop is the same in every harness; only the reviewer call differs.
 
-**Scope of review:** logical errors, bugs, broken edge cases, security/race issues, incorrect error handling, real convention violations. Nitpicks are **OK only when they meaningfully improve code quality** — naming clarity, following established repo conventions, removing dead code, fixing misleading comments. **NOT** in scope: formatting/styling churn, bikeshedding, unnecessary extra tests for trivial behavior, bloated defensive programming or fallbacks for impossible states, premature abstractions, or any "nice-to-have" suggestion that adds complexity without solving a real problem.
+**Scope of review:** findings **worth fixing**, as `~/.agents/skills/pr-loop/TRIAGE.md` defines them.
 
-**Your role:** you are the human-in-the-loop reviewer of the reviewer. Push back. Don't rubber-stamp every finding — reject anything that's pure bikeshedding, a flip-flop, or unnecessary complexity. Accept nits only when they genuinely improve quality. Keep the diffs clean and simple, with no extra explanatory comments.
+**Your role:** you are the human-in-the-loop reviewer of the reviewer. Triage each finding yourself, however confident it sounds, and keep the diffs clean and simple, with no extra explanatory comments.
 
 ## Reviewer — the other model family
 
@@ -72,7 +72,7 @@ fi
 
 ## Round scope (`--until-converged`; round rows in every mode)
 
-The loop ends on two clean rounds at the final head, the second over the whole PR: each fix gets a look aimed at it, and unchanged code is not re-read after every one-line fix. A round is **clean** when it commits nothing: zero findings, or every finding rejected (a flip-flop is one more rejected finding, surfaced to the user). Under `--until-converged` a clean round never exits by itself; the rules below pick the next round or declare convergence. (A `--scope working-tree` run reviews the working tree every round and converges on two clean rounds in a row.)
+The loop ends on two clean rounds at the final head, the second over the whole PR: each fix gets a look aimed at it, and unchanged code is not re-read after every one-line fix. A round is **clean** when it commits nothing: zero findings, or every finding rejected or left `open` for the user (a flip-flop is one more rejected finding, surfaced to the user). Under `--until-converged` a clean round never exits by itself; the rules below pick the next round or declare convergence. (A `--scope working-tree` run reviews the working tree every round and converges on two clean rounds in a row.)
 
 A branch-scope round reviews one of two scopes:
 
@@ -95,11 +95,14 @@ Inside T3, each delegated round's brief names its scope (for fixes, the last rev
 
 ### Design pause
 
-Five fixing rounds clustered in one area say the design is edge-case-prone, and the next move is a simpler design rather than another round. Once the rules above pick a round, run this check before it starts. A **pause row** is a decision-log row whose decision starts `design pause`, with a round row's fields apart from those named here.
+Five fixing rounds clustered in one area say the design is edge-case-prone, and the next move is a design that removes the cause rather than another round. Once the rules above pick a round, run this check before it starts. A **pause row** is a decision-log row whose decision starts `design pause`, with a round row's fields apart from those named here.
 
 1. Read the branch's last pause row. While its result is `open`, only a reply the user gave after it lets the run go on: log that reply as a pause row with source `you`, decision `design pause answered on <branch>: <the answer>` and result `accepted`. With no reply, exit `STATUS=PAUSED`.
 2. Count the branch's round rows that say `fixed`, from its last `accepted` pause row, or else from its first round row. With fewer than five, the round starts.
-3. At five or more, lay those rounds' accepted findings side by side. When most are edge cases of the same state, flow or component, they cluster: log a pause row with decision `design pause after round <n> on <branch>: <the area>` and result `open`, exit `STATUS=PAUSED`, and bring the user the cluster, its root cause and a simpler shape. Otherwise log that row with result `accepted`, and the round starts.
+3. At five or more, lay those rounds' accepted findings side by side. They cluster when most are edge cases of the same state, flow or component. The pause row's decision is `design pause after round <n> on <branch>: <the area>`.
+   - **No cluster:** log the row with result `accepted`, and the round starts.
+   - **A cluster that isn't worth fixing** when you triage it as one finding (`~/.agents/skills/pr-loop/TRIAGE.md`), such as cases of a feature nobody plans to turn on: log the row with result `accepted` and the step and fact that settled it, and the round starts. Its later findings are rejected the same way while that fact holds.
+   - **A cluster worth fixing:** log the row with result `open`, exit `STATUS=PAUSED`, and bring the user the cluster, its root cause and the **lever** that removes that cause, such as a simpler design without the state the cases come from, a tool that does what a recipe asks people to remember, a check that enforces a rule, or a recorded field the fixes kept inferring. Recommend the lever whatever its size; a smaller patch goes beside it only as this PR's stopgap.
 
 Done when the round has started or the run has exited `PAUSED`.
 
@@ -128,7 +131,7 @@ Done when the round has started or the run has exited `PAUSED`.
 
    **b. Run the review call** from the Reviewer section with this focus text, plus, under `--until-converged`, the round's scope and focus lines from **Round scope**:
    ```bash
-   FOCUS='Review for real defects: logical errors, bugs, broken edge cases, security/race conditions, incorrect error handling, and genuine repo-convention violations. Report nits only when they meaningfully improve quality (naming clarity, dead-code removal, misleading comments). Do NOT report: formatting/style churn, bikeshedding, defensive code for impossible states, premature abstractions, or extra tests for trivial behavior.'
+   FOCUS="Review for defects worth fixing, by the triage rules below, which the author applies to your findings. In each finding, name the path that reaches it (step 1), who or what takes it, and the harm. Report a grave harm whose path you could not confirm, saying so. $(cat ~/.agents/skills/pr-loop/TRIAGE.md)"
    PINS=$(~/.claude/skills/recap-pr/log.sh --pins)  # the user's settled decisions; /pr-loop puts RECAP_PIN_KEYS='<keys>' in front
    [ -n "$PINS" ] && FOCUS="$FOCUS Settled decisions (do not re-open; report only defects within them): $PINS"
    REJECTED=$(~/.claude/skills/recap-pr/log.sh --rejected)  # earlier rounds' rejected findings, by ID
@@ -142,6 +145,7 @@ Done when the round has started or the run has exited `PAUSED`.
    const j=JSON.parse(require("fs").readFileSync(process.argv[1]+"/review.json","utf8"));
    if(j.parseError && !j.result){console.log("PARSE_ERROR: "+j.parseError);process.exit(0);}
    const f=(j.result&&j.result.findings)||[];
+   if(!f.length&&(j.result&&j.result.verdict)!=="approve"){console.log("PARSE_ERROR: nothing reviewed: "+((j.result&&j.result.summary)||"no result"));process.exit(0);}
    const rank={critical:0,high:1,medium:2,low:3};
    console.log("VERDICT: "+((j.result&&j.result.verdict)||"n/a"));
    console.log("COUNT: "+f.length);
@@ -153,15 +157,12 @@ Done when the round has started or the run has exited `PAUSED`.
    });' "<the round's R path>"
    ```
    - **CLEAN detection:** `COUNT: 0` (empty `findings`) → print `STATUS=CLEAN ITERATIONS=<n>` and exit the loop. Under `--until-converged`: a clean round (Round scope); log its round row before the next iteration.
-   - **PARSE_ERROR with no result:** retry the review once, in a fresh `R`; if it still fails, `STATUS=FAIL ERROR="reviewer returned unparseable review"`. Never treat a parse failure as CLEAN.
+   - **PARSE_ERROR:** the review is unparseable, or its empty list comes without an `approve`, so the reviewer read nothing. Retry it once, in a fresh `R`; if it still fails, `STATUS=FAIL ERROR="<the PARSE_ERROR line>"`.
    - Otherwise list the findings to the user (severity, `file:line`, issue) and proceed to 2d.
 
-   **d. Apply fixes — push back, don't rubber-stamp:**
-   - Do NOT agree with everything at face value. For each finding, decide: is this a real logical error / bug / edge case, OR a nit that meaningfully improves quality, OR is the reviewer inventing work?
-   - **Accept** real issues (logic, bugs, edge cases, security) AND nits that meaningfully improve quality (clearer naming, repo-convention alignment, dead-code removal, fixing misleading comments). Accept a wording finding only when it names the concrete misreading the current words invite.
-   - **Reject and skip** findings that are: formatting/styling churn, pure bikeshedding, defensive code for impossible states, bloated fallbacks, premature abstractions, "while you're here" refactors, unnecessary extra tests for trivial behavior, or anything that adds complexity/bloat without fixing a real problem. Note the rejection in the summary — don't fabricate a change to silence it.
+   **d. Triage, then fix:**
+   - **Triage every finding** by `~/.agents/skills/pr-loop/TRIAGE.md`: fix what it finds worth fixing, log `open` what it leaves to the user, and reject the rest at the step that settled it.
    - **Watch for flip-flopping across iterations.** If the reviewer now suggests reverting or contradicting a change it (or a prior iteration) requested, STOP. Do not apply it. Treat flip-flop as a signal the loop has converged — exit with `STATUS=CLEAN` and surface the contradiction to the user. Under `--until-converged`: reject it as one more finding and surface it (Round scope). Cross-check each new finding against every round's `codexloop` rows on this branch in the decision log.
-   - **Apply the mechanism rule** in `~/.claude/skills/recap-pr/LEDGER.md` to every finding that adds a mechanism.
    - **Log every finding**, accepted or rejected, as one decision-log row (`phase codexloop`, `source codex` or `claude`, `asked no`; format in LEDGER.md) whose decision starts `F<round>.<k> on <branch>: <title>`: its ID names the round that first raised it and its place in that round's list. A finding that repeats an earlier one keeps that one's ID; one that repeats a rejected ID without new evidence is rejected again under it, and one with new evidence is judged afresh under it. The user audits these rows with `/recap-pr` before merge.
    - For findings you accept, read the referenced file and apply the **smallest correct fix** (prefer Edit over Write), wording a fix to text an agent follows by `~/.agents/skills/writing-for-agents/SKILL.md` from the finding's substance rather than the reviewer's phrasing. Do NOT blindly apply the reviewer's `recommendation` — verify against the actual code and reject if wrong or out of scope.
    - **Optional escalation (Claude Code):** for a genuinely hard finding that needs deep multi-file debugging (not a smallest-fix), you may subcontract that one fix to Codex via the plugin's rescue primitive — `node "$COMPANION" task --write --model "<CLAUDE.md's implementation model>" "<tight fix prompt>"` (equivalent to `/codex:rescue`) — then review its diff before staging. Default remains: you apply the fix.
@@ -171,12 +172,12 @@ Done when the round has started or the run has exited `PAUSED`.
    **e. Commit fixes:**
    - Stage only files you changed (never `git add -A`).
    - Conventional commit whose subject says what the fix changed, in the repo's own scope (`fix(api): keep the newest retry token instead of the first`), one commit per iteration.
-   - If every finding this iteration was rejected (no real issues), exit with `STATUS=CLEAN` instead of committing — the loop has converged. Under `--until-converged`: a clean round (Round scope).
+   - If every finding this iteration was rejected or left `open` for the user, exit with `STATUS=CLEAN` instead of committing — the loop has converged. Under `--until-converged`: a clean round (Round scope).
    - Keep commits local until the loop exits CLEAN (step 4). Under `--until-converged` on a draft PR opened so CI can judge the change, also push a commit whose next step needs CI's answer; review bots can bill for that push too.
    - Then log the round row (**Round rows**) before the next iteration.
 
 3. **Exit conditions:** an exit after a round's dispatch row first logs that round's row, or its dropped row (**Round rows**).
-   - `STATUS=CLEAN` — the reviewer returned zero findings, or every remaining finding was a rejected nit/flip-flop. Under `--until-converged`: Round scope rule 3's convergence.
+   - `STATUS=CLEAN` — the reviewer returned zero findings, or every remaining finding was rejected or left `open` for the user. Under `--until-converged`: Round scope rule 3's convergence.
    - `STATUS=MAX_ITERATIONS` — hit cap with real findings remaining; print remaining findings for human review and DO NOT push.
    - `STATUS=PAUSED` — under `--until-converged`, the **Design pause** check stopped the run; DO NOT push.
    - `STATUS=FAIL ERROR="..."` — reviewer error (non-zero exit with no review output / auth failure / unparseable review), lint/test failure, or merge conflict; DO NOT push.
@@ -190,15 +191,13 @@ Done when the round has started or the run has exited `PAUSED`.
    - If an open PR exists for this branch, print its URL (`gh pr view --json url -q .url`).
 
 5. **Final summary:**
+   - Print each of this branch's findings still `open`: its question, and the harm if nothing is done.
    - Print iteration count, total findings addressed (by severity), files touched, push status, and current git status.
    - If pushed: print the remote URL and any associated PR URL.
 
 ## Constraints
 - **The reviewer is always the other model family** — Codex through the plugin companion from Claude Code, Claude Opus 5.5 through `claude-review` from Codex. Never review your own family's work.
-- **Review for real problems first** — logical errors, bugs, broken edge cases, security/race issues. Nits welcome only when they meaningfully improve quality. Reject formatting churn, bikeshedding, and unnecessary extra tests.
-- **Keep it simple** — reject any suggestion that adds complexity, abstractions, bloated fallbacks, or defensive checks for impossible states without fixing a real problem.
-- **Push back on the reviewer** — you are the human-in-the-loop, not a rubber stamp. Skip findings that aren't necessary and note the rejection. Don't fabricate changes to silence findings.
-- **Findings come as structured JSON** — parse `result.findings` (severity/title/body/file/line_start/recommendation); empty array = CLEAN. Never scrape prose and never treat a parse failure as CLEAN.
+- **Findings come as structured JSON** — parse `result.findings` (severity/title/body/file/line_start/recommendation); an approved review with an empty array = CLEAN. Never scrape prose and never treat a parse failure as CLEAN.
 - **Detect flip-flops** — if the reviewer contradicts a prior iteration's change (suggesting to revert or invert it), STOP and exit CLEAN (under `--until-converged`, reject it as one more finding; Round scope). The decision log's `codexloop` rows are the history to cross-check.
 - **No explanatory comments** — keep diffs clean. No "// per review" or narrative comments. Comments only for non-obvious invariants.
 - **Push only on CLEAN exit** (plus step 2e's draft PR push) — never push mid-loop otherwise, never push on MAX_ITERATIONS or FAIL, never push to `master`/`main`, never force-push.
