@@ -1,34 +1,56 @@
 --- a/SKILL.md
 +++ b/SKILL.md
-@@ -40,5 +40,9 @@
+@@ -36,9 +36,15 @@
+ 
+ Hold the bar the template sets: open the URL before asking for its value, use `ask_secret` for anything secret, `write_env` every persisted value, `set_secret` only the values CI actually needs, and `confirm` before any irreversible action. Each `stage` clears the screen so only the current step is visible: keep a stage to one focused task so nothing the human needs scrolls away. Don't touch the library above the marker.
+ 
++A run that completes ends with `finish`; the library reports any other exit, even `exit 0`, as a stop at the current stage. Put cleanup that must run at exit in an `on_exit` function, which the library calls: a `trap ... EXIT` of the wizard's own replaces the library's.
++
+ ### 4. Verify and hand off
  
  - `bash -n <script>`; run `shellcheck` if available.
  - `chmod +x <script>`.
 -- Don't run it end-to-end yourself: it opens browsers and blocks on human input. Trace it statically instead: every value from step 1 is captured and lands where step 1 said, and every `set_secret` name exactly matches a `secrets.*` reference in CI.
 -- Tell the user how to run it. If it's a repeatable setup path, commit it and link it from the README so the next person runs the script instead of asking an AI.
-+- **Rehearse it end to end** in a pseudo-terminal, under the bash the user has (macOS ships 3.2). Put stand-ins first on `PATH` for the browser and for every command that reaches a service or changes the machine, each logging its calls, and set `ENV_FILE` to a scratch file. Rehearse every right answer in order, then a wrong answer at each prompt that checks its input, "no" at each `confirm`, and a failure from each command that can fail.
++- **Rehearse it end to end** in a pseudo-terminal, under the bash the user has (macOS ships 3.2), with `ENV_FILE` set to a scratch file. Replace the browser and every command that reaches a service or changes the machine with a stand-in that logs its calls, and before the first run check that each such call in the script resolves to one: `PATH` misses a call by path (`./node_modules/.bin/wrangler`) or through `npx`. Rehearse every right answer in order, then a wrong answer at each prompt that checks its input, "no" at each `confirm`, and a failure from each command that can fail.
 +- Run each read-only lookup once against the real service: a stand-in only repeats what you assumed.
 +- Check every `set_secret` name against a `secrets.*` reference in CI.
 +- Tell the user how to run it, what you rehearsed, and what only the real run can show. If it's a repeatable setup path, commit it and link it from the README so the next person runs the script instead of asking an AI.
 +
-+**Done when:** every right-answer path reaches the closing summary, every other path asks again or prints its own reason above the template's "stopped at stage" line, and the stand-ins' logs and the scratch `ENV_FILE` show each value from step 1 landing where step 1 said.
++**Done when:** every right-answer path reaches the closing summary; every other path asks again, carries on with a warning that says what to do by hand, or prints its own reason above the library's "stopped at stage" line; no declined `confirm` runs its action; and the stand-ins' logs and the scratch `ENV_FILE` show each value from step 1 landing where step 1 said.
 --- a/template.sh
 +++ b/template.sh
-@@ -177,6 +177,17 @@
+@@ -23,6 +23,7 @@
+ TOTAL_STAGES=0
+ 
+ _STAGE_INDEX=0
++_FINISHED=""      # set by finish; any exit before it is a stop
+ ENV_FILE="${ENV_FILE:-.env}"
+ WRITTEN_ENV=()    # KEYs written to ENV_FILE this run
+ WRITTEN_SECRET=() # secret NAMEs set this run
+@@ -177,8 +178,25 @@
    warn "skipped GitHub variable $name, gh not ready; set it later"
  }
  
-+# _stopped_early names the stage when the script ends on an error, so no failure
-+# is silent.
++# _stopped_early runs at exit. It calls the stages' on_exit, if they define one,
++# then names the stage unless finish ran and the exit was clean. Bash 3.2 reports
++# an unset variable under set -u to this trap as status 0, so 0 before finish is
++# a stop too.
 +_stopped_early() {
 +  local status=$?
-+  (( status == 0 )) && return 0
++  if declare -F on_exit >/dev/null; then on_exit || true; fi
++  (( status == 0 )) && [[ -n "$_FINISHED" ]] && return 0
++  (( status == 0 )) && status=1
 +  printf '\n'
 +  warn "The wizard stopped at stage $_STAGE_INDEX of $TOTAL_STAGES, before it finished (exit $status)."
 +  note "If you didn't stop it and nothing above says why, the script has a bug: send this screen to whoever made it."
++  exit "$status"
 +}
 +trap _stopped_early EXIT
 +
  # finish clears, then shows a closing summary of everything configured.
  finish() {
++  _FINISHED=1
    _clear
+   printf '\n%s%s  ✓ Setup complete%s\n' "$BOLD" "$GREEN" "$RESET"
+   (( ${#WRITTEN_ENV[@]} ))    && note "wrote ${#WRITTEN_ENV[@]} value(s) to $ENV_FILE: ${WRITTEN_ENV[*]}"
