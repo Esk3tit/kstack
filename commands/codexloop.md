@@ -101,8 +101,8 @@ Five fixing rounds clustered in one area say the design is edge-case-prone, and 
 2. Count the branch's round rows that say `fixed`, from its last `accepted` pause row, or else from its first round row. With fewer than five, the round starts.
 3. At five or more, lay those rounds' accepted findings side by side. They cluster when most are edge cases of the same state, flow or component. The pause row's decision is `design pause after round <n> on <branch>: <the area>`.
    - **No cluster:** log the row with result `accepted`, and the round starts.
-   - **A cluster that isn't worth fixing** when you triage it as one finding (`~/.agents/skills/pr-loop/TRIAGE.md`), such as cases of a feature that is switched off: log the row with result `accepted` and the step that settled it, and the round starts. Its later findings are rejected the same way.
-   - **A cluster worth fixing:** log the row with result `open`, exit `STATUS=PAUSED`, and bring the user the cluster, its root cause and the **lever** that removes that cause: a tool that does what a recipe asks people to remember, a check that enforces a rule, or a recorded field the fixes kept inferring. Recommend the lever whatever its size; a smaller patch goes beside it only as this PR's stopgap.
+   - **A cluster that isn't worth fixing** when you triage it as one finding (`~/.agents/skills/pr-loop/TRIAGE.md`), such as cases of a feature nobody plans to turn on: log the row with result `accepted` and the step and fact that settled it, and the round starts. Its later findings are rejected the same way while that fact holds.
+   - **A cluster worth fixing:** log the row with result `open`, exit `STATUS=PAUSED`, and bring the user the cluster, its root cause and the **lever** that removes that cause, such as a simpler design without the state the cases come from, a tool that does what a recipe asks people to remember, a check that enforces a rule, or a recorded field the fixes kept inferring. Recommend the lever whatever its size; a smaller patch goes beside it only as this PR's stopgap.
 
 Done when the round has started or the run has exited `PAUSED`.
 
@@ -190,6 +190,7 @@ Done when the round has started or the run has exited `PAUSED`.
    - If an open PR exists for this branch, print its URL (`gh pr view --json url -q .url`).
 
 5. **Final summary:**
+   - Print each of this branch's findings still `open`: its question, and the harm if nothing is done.
    - Print iteration count, total findings addressed (by severity), files touched, push status, and current git status.
    - If pushed: print the remote URL and any associated PR URL.
 
