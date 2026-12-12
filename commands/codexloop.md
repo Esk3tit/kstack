@@ -72,7 +72,7 @@ fi
 
 ## Round scope (`--until-converged`; round rows in every mode)
 
-The loop ends on two clean rounds at the final head, the second over the whole PR: each fix gets a look aimed at it, and unchanged code is not re-read after every one-line fix. A round is **clean** when it commits nothing: zero findings, or every finding rejected (a flip-flop is one more rejected finding, surfaced to the user). Under `--until-converged` a clean round never exits by itself; the rules below pick the next round or declare convergence. (A `--scope working-tree` run reviews the working tree every round and converges on two clean rounds in a row.)
+The loop ends on two clean rounds at the final head, the second over the whole PR: each fix gets a look aimed at it, and unchanged code is not re-read after every one-line fix. A round is **clean** when it commits nothing: zero findings, or every finding rejected or left `open` for the user (a flip-flop is one more rejected finding, surfaced to the user). Under `--until-converged` a clean round never exits by itself; the rules below pick the next round or declare convergence. (A `--scope working-tree` run reviews the working tree every round and converges on two clean rounds in a row.)
 
 A branch-scope round reviews one of two scopes:
 
@@ -101,7 +101,7 @@ Five fixing rounds clustered in one area say the design is edge-case-prone, and 
 2. Count the branch's round rows that say `fixed`, from its last `accepted` pause row, or else from its first round row. With fewer than five, the round starts.
 3. At five or more, lay those rounds' accepted findings side by side. They cluster when most are edge cases of the same state, flow or component. The pause row's decision is `design pause after round <n> on <branch>: <the area>`.
    - **No cluster:** log the row with result `accepted`, and the round starts.
-   - **A cluster that isn't worth fixing** when you triage it as one finding (`~/.agents/skills/pr-loop/TRIAGE.md`), such as cases of a feature that is switched off: log the row with result `accepted` and the step that settled it, replace what its fixes added with at most one line that keeps the cluster safe to ignore (`PR environments stay off; turning them on is its own change`), and reject its later findings the same way. Then the rules above pick the round again.
+   - **A cluster that isn't worth fixing** when you triage it as one finding (`~/.agents/skills/pr-loop/TRIAGE.md`), such as cases of a feature that is switched off: log the row with result `accepted` and the step that settled it, and the round starts. Its later findings are rejected the same way.
    - **A cluster worth fixing:** log the row with result `open`, exit `STATUS=PAUSED`, and bring the user the cluster, its root cause and the **lever** that removes that cause: a tool that does what a recipe asks people to remember, a check that enforces a rule, or a recorded field the fixes kept inferring. Recommend the lever whatever its size; a smaller patch goes beside it only as this PR's stopgap.
 
 Done when the round has started or the run has exited `PAUSED`.
@@ -160,7 +160,7 @@ Done when the round has started or the run has exited `PAUSED`.
    - Otherwise list the findings to the user (severity, `file:line`, issue) and proceed to 2d.
 
    **d. Triage, then fix:**
-   - **Triage every finding** by `~/.agents/skills/pr-loop/TRIAGE.md`: fix what it finds worth fixing, and reject the rest at the step that settled it.
+   - **Triage every finding** by `~/.agents/skills/pr-loop/TRIAGE.md`: fix what it finds worth fixing, log `open` what it leaves to the user, and reject the rest at the step that settled it.
    - **Watch for flip-flopping across iterations.** If the reviewer now suggests reverting or contradicting a change it (or a prior iteration) requested, STOP. Do not apply it. Treat flip-flop as a signal the loop has converged — exit with `STATUS=CLEAN` and surface the contradiction to the user. Under `--until-converged`: reject it as one more finding and surface it (Round scope). Cross-check each new finding against every round's `codexloop` rows on this branch in the decision log.
    - **Log every finding**, accepted or rejected, as one decision-log row (`phase codexloop`, `source codex` or `claude`, `asked no`; format in LEDGER.md) whose decision starts `F<round>.<k> on <branch>: <title>`: its ID names the round that first raised it and its place in that round's list. A finding that repeats an earlier one keeps that one's ID; one that repeats a rejected ID without new evidence is rejected again under it, and one with new evidence is judged afresh under it. The user audits these rows with `/recap-pr` before merge.
    - For findings you accept, read the referenced file and apply the **smallest correct fix** (prefer Edit over Write), wording a fix to text an agent follows by `~/.agents/skills/writing-for-agents/SKILL.md` from the finding's substance rather than the reviewer's phrasing. Do NOT blindly apply the reviewer's `recommendation` — verify against the actual code and reject if wrong or out of scope.
