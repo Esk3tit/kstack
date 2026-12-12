@@ -70,9 +70,9 @@ Rankings, higher = better, so a high cost score means cheap. Cost reflects what 
 | model | cost | intelligence | taste |
 |---|---|---|---|
 | gpt-6.3-astra (high reasoning) | 9 | 10 | 8 |
-| sonnet-5 | 3 | 5 | 7 |
+| sonnet-5.5 | 8 | 5 | 7 |
 | opus-5.5 | 6 | 7 | 8 |
-| fable-5.2 | 3 | 9 | 9 |
+| fable-5.2 | 5 | 9 | 9 |
 
 How to apply:
 - These are defaults, not limits. You have standing permission to override them: if a cheaper model's output doesn't meet the bar, rerun or redo the work with a smarter model without asking. Judge the output, not the price tag. Escalating costs less than shipping mediocre work.
@@ -87,7 +87,7 @@ How to apply:
     - `/codex:adversarial-review` - Perform a skeptical design review to pressure-test tradeoffs, auth, and reliability. Append custom focus text at the end of the command to steer the focus.
     - `/codex:rescue` - Subcontract active debugging, multi-file refactoring, or implementation loops to Codex when a second pass is required.
     - `/codex:status` / `/codex:result` / `/codex:cancel` - Use these to check, fetch, or abort asynchronous jobs when using the `--background` flag on heavy tasks.
-- Claude models (sonnet-5, opus-5.5, fable-5.2) run via the Agent/Workflow model parameter. From Codex, they run through `/Users/<you>/.codex/bin/claude-read claude-opus-5-5 "<brief>" [<extra dirs to read>]` (Fable: `claude-fable-5-2`) (a copy of kstack `codex/bin/`), pointing the brief at files to Read; Codex allows only that read-only wrapper outside the sandbox, as a plain command.
+- Claude models (sonnet-5.5, opus-5.5, fable-5.2) run via the Agent/Workflow model parameter. From Codex, they run through `/Users/<you>/.codex/bin/claude-read claude-opus-5-5 "<brief>" [<extra dirs to read>]` (Fable: `claude-fable-5-2`) (a copy of kstack `codex/bin/`), pointing the brief at files to Read; Codex allows only that read-only wrapper outside the sandbox, as a plain command.
 
 Using Codex inside workflows and subagents:
 - Subagents and automated workflows should call the plugin's native slash commands or its exposed `codex-cli-runtime` skills to delegate tasks directly, omitting the need for raw terminal wrappers.
