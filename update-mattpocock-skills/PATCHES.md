@@ -117,3 +117,17 @@ patch -p1 -d ~/.agents/skills/<skill> < ~/.claude/skills/update-mattpocock-skill
 
 - **What it does:** a line closing Phase 5, for a bug with a seam or without one, hands the decision of what stays to the `testing` skill's **Fixing a bug**, and the Phase 6 checklist asks for a committed regression test or the repro's red-then-green output in the PR.
 - **Why:** Phase 5 made a permanent regression test the default for every bug with a seam, whatever the bug broke.
+
+## 17 · wizard · no false resume promise
+
+`patches/17-wizard-no-false-resume-claim.patch`, added 2026-12-11.
+
+- **What it does:** the template's opening screen ends at "Stop any time with Ctrl-C." and no longer promises that a re-run "remembers values already saved".
+- **Why:** a re-run gets back only what the wizard wrote to `.env`. Values sent to GitHub secrets or a dashboard are asked for again, so for wt-records' clock wizard the promise was false.
+
+## 18 · wizard · rehearse before handing over
+
+`patches/18-wizard-rehearse-before-handing-over.patch`, added 2026-12-11.
+
+- **What it does:** step 4 replaces upstream's static trace with a rehearsal. In a pseudo-terminal under the user's own bash (3.2 on macOS), with stand-ins that log each call to the browser and every command that reaches a service, the agent runs every right answer, a wrong answer at each prompt that checks its input, "no" at each `confirm`, and a failure from each command. Then it runs each read-only lookup once for real. The template also prints the stage a wizard stopped at whenever it exits on an error, so a failure never drops back to the shell in silence.
+- **Why:** wt-records' clock wizard (#861) quit without a word when given a correct ping URL. On macOS's bash 3.2 with `set -e`, a bare `return` after a failed test ended the script. The static trace passed it, and one rehearsed run would have caught it.
