@@ -4,7 +4,7 @@
  
  Hold the bar the template sets: open the URL before asking for its value, use `ask_secret` for anything secret, `write_env` every persisted value, `set_secret` only the values CI actually needs, and `confirm` before any irreversible action. Each `stage` clears the screen so only the current step is visible: keep a stage to one focused task so nothing the human needs scrolls away. Don't touch the library above the marker.
  
-+A run that completes ends with `finish`; the library reports any other exit, even `exit 0`, as a stop at the current stage. Put cleanup that must run at exit in an `on_exit` function, which the library calls: a `trap ... EXIT` of the wizard's own replaces the library's. `on_exit` can run before any stage has made what it removes.
++End every successful path with `finish`, early ones included: the library reports any other exit, even `exit 0`, as a stop at the current stage. Put cleanup in an `on_exit` function defined before the first stage, which the library runs in a subshell at every exit: a `trap ... EXIT` of the wizard's own replaces the library's. It can run before a stage has made what it removes, so make each removal succeed when its target is missing, and stop a background process by its PID rather than `%1`.
 +
  ### 4. Verify and hand off
  
@@ -17,7 +17,7 @@
 +- Check every `set_secret` name against a `secrets.*` reference in CI.
 +- Tell the user how to run it, what you rehearsed, and what only the real run can show. If it's a repeatable setup path, commit it and link it from the README so the next person runs the script instead of asking an AI.
 +
-+**Done when:** every right-answer path reaches the closing summary; every other path asks again, carries on with a warning that says what to do by hand, or prints its own reason above the library's "stopped at stage" line; no declined `confirm` runs its action; and the stand-ins' logs and the scratch `ENV_FILE` show each value from step 1 landing where step 1 said.
++**Done when:** every right-answer path reaches the closing summary; each read-only lookup has run once against the real service; every other path asks again, carries on with a warning that says what to do by hand, or prints its own reason above the library's "stopped at stage" line; no declined `confirm` runs its action; and the stand-ins' logs and the scratch `ENV_FILE` show each value from step 1 landing where step 1 said.
 --- a/template.sh
 +++ b/template.sh
 @@ -23,6 +23,7 @@
@@ -28,25 +28,32 @@
  ENV_FILE="${ENV_FILE:-.env}"
  WRITTEN_ENV=()    # KEYs written to ENV_FILE this run
  WRITTEN_SECRET=() # secret NAMEs set this run
-@@ -177,8 +178,25 @@
+@@ -177,8 +178,32 @@
    warn "skipped GitHub variable $name, gh not ready; set it later"
  }
  
-+# _stopped_early runs at exit. It runs the stages' on_exit, if they define one,
++# _at_exit runs at every exit. It runs the stages' on_exit, if they define one,
 +# in a subshell so a failing cleanup can't hide the stop, then names the stage
 +# unless finish ran and the exit was clean. Bash 3.2 reports an unset variable
 +# under set -u to this trap as status 0, so 0 before finish is a stop too.
-+_stopped_early() {
++# Ctrl-C exits 130 through it, even during a foreground command, with typing
++# shown again after a hidden prompt.
++_at_exit() {
 +  local status=$?
++  (( status == 0 )) && [[ -z "$_FINISHED" ]] && status=1
++  (( status )) && printf '\n'
 +  if declare -F on_exit >/dev/null; then ( on_exit ) || true; fi
-+  (( status == 0 )) && [[ -n "$_FINISHED" ]] && return 0
-+  (( status == 0 )) && status=1
-+  printf '\n'
-+  warn "The wizard stopped at stage $_STAGE_INDEX of $TOTAL_STAGES, before it finished (exit $status)."
-+  note "If you didn't stop it and nothing above says why, the script has a bug: send this screen to whoever made it."
++  (( status == 0 )) && return 0
++  if (( status == 130 )); then
++    warn "You stopped the wizard at stage $_STAGE_INDEX of $TOTAL_STAGES."
++  else
++    warn "The wizard stopped at stage $_STAGE_INDEX of $TOTAL_STAGES, before it finished (exit $status)."
++    note "If nothing above says why, the script has a bug: send this screen to whoever made it."
++  fi
 +  exit "$status"
 +}
-+trap _stopped_early EXIT
++trap _at_exit EXIT
++trap 'stty echo 2>/dev/null || true; exit 130' INT
 +
  # finish clears, then shows a closing summary of everything configured.
  finish() {
