@@ -4,7 +4,7 @@
  
  Hold the bar the template sets: open the URL before asking for its value, use `ask_secret` for anything secret, `write_env` every persisted value, `set_secret` only the values CI actually needs, and `confirm` before any irreversible action. Each `stage` clears the screen so only the current step is visible: keep a stage to one focused task so nothing the human needs scrolls away. Don't touch the library above the marker.
  
-+End every successful path with `finish`, early ones included: the library reports any other exit, even `exit 0`, as a stop at the current stage. Put cleanup in an `on_exit` function defined before the first stage; a `trap ... EXIT` of the wizard's own replaces the library's. The library runs it in a subshell at every exit, after `run_wizard` has returned and perhaps before a stage has made what it removes: keep each PID or path it needs in a variable that isn't `local`, make each removal succeed when its target is missing, and stop a background process by its PID rather than `%1`.
++End every successful path with `finish`, early ones included: the library reports any other exit, even `exit 0`, as a stop at the current stage. Put cleanup in an `on_exit` function defined before the first stage; a `trap ... EXIT` of the wizard's own replaces the library's. The library runs it in a subshell at every exit, perhaps before a stage has made what it removes, and after a success only once `run_wizard` has returned: keep each PID or path it needs in a variable that isn't `local`, make each removal succeed when its target is missing, and stop a background process by its PID rather than `%1`.
 +
  ### 4. Verify and hand off
  
@@ -17,7 +17,7 @@
 +- Check every `set_secret` name against a `secrets.*` reference in CI.
 +- Tell the user how to run it, what you rehearsed, and what only the real run can show. If it's a repeatable setup path, commit it and link it from the README so the next person runs the script instead of asking an AI.
 +
-+**Done when:** every right-answer path reaches the closing summary; each read-only lookup you can run from your own shell has run once against the real service; every other path asks again, carries on with a warning that says what to do by hand, or prints its own reason above the library's stop line; no declined `confirm` runs its action; after a success and after a Ctrl-C, nothing `on_exit` should remove is left; and the stand-ins' logs and the scratch directory show each value from step 1 landing where step 1 said.
++**Done when:** every right-answer path reaches the closing summary; each read-only lookup you can run from your own shell has run once against the real service; every path other than a right answer or Ctrl-C asks again, carries on with a warning that says what to do by hand, or prints its own reason above the library's stop line; a Ctrl-C prints the library's "You stopped the wizard" line; no declined `confirm` runs its action; after a success and after a Ctrl-C, nothing `on_exit` should remove is left; and the stand-ins' logs and the scratch directory show each value from step 1 landing where step 1 said.
 --- a/template.sh
 +++ b/template.sh
 @@ -23,6 +23,7 @@
@@ -39,19 +39,19 @@
 +# Ctrl-C exits 130 through it, even during a foreground command, with typing
 +# shown again after a hidden prompt.
 +_at_exit() {
-+  local status=$? where="at stage $_STAGE_INDEX of $TOTAL_STAGES"
-+  (( _STAGE_INDEX )) || where="on its opening screen"
-+  (( status == 0 )) && [[ -z "$_FINISHED" ]] && status=1
-+  (( status )) && printf '\n'
++  local _status=$? _where="at stage $_STAGE_INDEX of $TOTAL_STAGES"
++  (( _STAGE_INDEX )) || _where="on its opening screen"
++  (( _status == 0 )) && [[ -z "$_FINISHED" ]] && _status=1
++  (( _status )) && printf '\n'
 +  if declare -F on_exit >/dev/null; then ( on_exit ) || true; fi
-+  (( status == 0 )) && return 0
-+  if (( status == 130 )); then
-+    warn "You stopped the wizard $where."
++  (( _status == 0 )) && return 0
++  if (( _status == 130 )); then
++    warn "You stopped the wizard $_where."
 +  else
-+    warn "The wizard stopped $where, before it finished (exit $status)."
++    warn "The wizard stopped $_where, before it finished (exit $_status)."
 +    note "If nothing above says why, the script has a bug: send this screen to whoever made it."
 +  fi
-+  exit "$status"
++  exit "$_status"
 +}
 +trap _at_exit EXIT
 +trap 'stty echo 2>/dev/null || true; exit 130' INT
