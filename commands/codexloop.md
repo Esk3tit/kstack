@@ -145,6 +145,7 @@ Done when the round has started or the run has exited `PAUSED`.
    const j=JSON.parse(require("fs").readFileSync(process.argv[1]+"/review.json","utf8"));
    if(j.parseError && !j.result){console.log("PARSE_ERROR: "+j.parseError);process.exit(0);}
    const f=(j.result&&j.result.findings)||[];
+   if(!f.length&&(j.result&&j.result.verdict)!=="approve"){console.log("PARSE_ERROR: nothing reviewed: "+((j.result&&j.result.summary)||"no result"));process.exit(0);}
    const rank={critical:0,high:1,medium:2,low:3};
    console.log("VERDICT: "+((j.result&&j.result.verdict)||"n/a"));
    console.log("COUNT: "+f.length);
@@ -156,7 +157,7 @@ Done when the round has started or the run has exited `PAUSED`.
    });' "<the round's R path>"
    ```
    - **CLEAN detection:** `COUNT: 0` (empty `findings`) → print `STATUS=CLEAN ITERATIONS=<n>` and exit the loop. Under `--until-converged`: a clean round (Round scope); log its round row before the next iteration.
-   - **PARSE_ERROR with no result:** retry the review once, in a fresh `R`; if it still fails, `STATUS=FAIL ERROR="reviewer returned unparseable review"`. Never treat a parse failure as CLEAN.
+   - **PARSE_ERROR:** the review is unparseable, or its empty list comes without an `approve`, so the reviewer read nothing. Retry it once, in a fresh `R`; if it still fails, `STATUS=FAIL ERROR="<the PARSE_ERROR line>"`.
    - Otherwise list the findings to the user (severity, `file:line`, issue) and proceed to 2d.
 
    **d. Triage, then fix:**
@@ -196,7 +197,7 @@ Done when the round has started or the run has exited `PAUSED`.
 
 ## Constraints
 - **The reviewer is always the other model family** — Codex through the plugin companion from Claude Code, Claude Opus 5.5 through `claude-review` from Codex. Never review your own family's work.
-- **Findings come as structured JSON** — parse `result.findings` (severity/title/body/file/line_start/recommendation); empty array = CLEAN. Never scrape prose and never treat a parse failure as CLEAN.
+- **Findings come as structured JSON** — parse `result.findings` (severity/title/body/file/line_start/recommendation); an approved review with an empty array = CLEAN. Never scrape prose and never treat a parse failure as CLEAN.
 - **Detect flip-flops** — if the reviewer contradicts a prior iteration's change (suggesting to revert or invert it), STOP and exit CLEAN (under `--until-converged`, reject it as one more finding; Round scope). The decision log's `codexloop` rows are the history to cross-check.
 - **No explanatory comments** — keep diffs clean. No "// per review" or narrative comments. Comments only for non-obvious invariants.
 - **Push only on CLEAN exit** (plus step 2e's draft PR push) — never push mid-loop otherwise, never push on MAX_ITERATIONS or FAIL, never push to `master`/`main`, never force-push.
