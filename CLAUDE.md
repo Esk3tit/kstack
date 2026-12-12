@@ -70,7 +70,7 @@ Rankings, higher = better, so a high cost score means cheap. Cost reflects what 
 | model | cost | intelligence | taste |
 |---|---|---|---|
 | gpt-6.3-astra (high reasoning) | 7 | 10 | 8 |
-| sonnet-5.5 | 8 | 5 | 7 |
+| sonnet-5.5 | 8 | 6 | 7 |
 | opus-5.5 | 6 | 7 | 8 |
 | fable-5.2 | 5 | 9 | 9 |
 
