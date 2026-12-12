@@ -117,3 +117,17 @@ patch -p1 -d ~/.agents/skills/<skill> < ~/.claude/skills/update-mattpocock-skill
 
 - **What it does:** a line closing Phase 5, for a bug with a seam or without one, hands the decision of what stays to the `testing` skill's **Fixing a bug**, and the Phase 6 checklist asks for a committed regression test or the repro's red-then-green output in the PR.
 - **Why:** Phase 5 made a permanent regression test the default for every bug with a seam, whatever the bug broke.
+
+## 17 · wizard · no false resume promise
+
+`patches/17-wizard-no-false-resume-claim.patch`, added 2026-12-11.
+
+- **What it does:** the template's opening screen ends at "Stop any time with Ctrl-C." and no longer promises that a re-run "remembers values already saved".
+- **Why:** a re-run gets back only what the wizard wrote to `.env`. Values sent to GitHub secrets or a dashboard are asked for again, so for wt-records' clock wizard the promise was false.
+
+## 18 · wizard · rehearse before handing over
+
+`patches/18-wizard-rehearse-before-handing-over.patch`, added 2026-12-11.
+
+- **What it does:** step 4 replaces upstream's static trace with a rehearsal. The agent first checks that every call to the browser or a service, including one by path or through `npx`, reaches a stand-in that logs it, and points every file the script writes, `HOME` included, into a scratch directory. Then, in a pseudo-terminal under the user's own bash (3.2 on macOS), it runs every right answer, a wrong answer at each checked prompt, "no" at each `confirm` and a failure from each command, and it runs once for real each read-only lookup it can run from its own shell. The template names the stage at which any exit before `finish` stopped, Ctrl-C included, and runs the wizard's `on_exit` cleanup at every exit.
+- **Why:** wt-records' clock wizard (#861) quit without a word when given a correct ping URL: under `set -e`, a bare `return` after a failed test ended the script. The static trace passed it, and one rehearsed run would have caught it. The template checks for `finish` rather than the exit status because bash 3.2 hands an exit trap status 0 after an unset variable under `set -u`. Cleanup has its own hook because a wizard's own `trap ... EXIT` would replace the template's.
