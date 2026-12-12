@@ -1,9 +1,8 @@
-diff -ru a/SKILL.md b/SKILL.md
---- a/SKILL.md	2026-10-17 19:26:49
-+++ b/SKILL.md	2026-10-17 19:26:49
-@@ -8,7 +8,28 @@
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -10,7 +10,28 @@
  
- Use /tdd where possible, at pre-agreed seams.
+ Call the Skill tool with "tdd" where possible, at pre-agreed seams.
  
 -Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 +Run typechecking regularly, and single test files regularly.
@@ -29,5 +28,5 @@ diff -ru a/SKILL.md b/SKILL.md
 +re-run it at the base commit (a throwaway `git worktree` is the cheap way). Report a
 +pre-existing failure as pre-existing; do not fix it silently or count it against the change.
  
- Once done, use /code-review to review the work.
+ Once done, commit your work to the current branch.
  

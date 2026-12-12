@@ -1,9 +1,11 @@
 --- a/SKILL.md
 +++ b/SKILL.md
-@@ -34,4 +34,6 @@
+@@ -33,6 +33,8 @@
+ re-run it at the base commit (a throwaway `git worktree` is the cheap way). Report a
  pre-existing failure as pre-existing; do not fix it silently or count it against the change.
  
 +Log each decision to the decision log as you make it (`~/.claude/skills/recap-pr/LEDGER.md`): every choice the spec leaves open, every mechanism you add, and every change to what users see compared with master, with its `prod_delta`.
 +
- Once done, call the Skill tool with "code-review" to review the work.
+ Once done, commit your work to the current branch.
  
+ Then call the Skill tool with "code-review" to review the work. Commit any fixes on top.

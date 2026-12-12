@@ -22,7 +22,7 @@ patch -p1 -d ~/.agents/skills/<skill> < ~/.claude/skills/update-mattpocock-skill
 
 ## 03 · implement · decision log
 
-`patches/03-implement-decision-log.patch`, added 2026-10-17. Its context lines come from patch 01.
+`patches/03-implement-decision-log.patch`, added 2026-10-17; moved on 2026-12-12 to sit before upstream's commit-then-review step. Its context lines come from patch 01.
 
 - **What it does:** while implementing, the agent writes a row to the `/recap-pr` decision log for every choice the spec left open, every mechanism it adds (semaphore, cache, retry, flag), and every change users will see compared with master.
 - **Why:** behavior drifted from prod during hands-off work and was only found by testing.
@@ -78,14 +78,14 @@ patch -p1 -d ~/.agents/skills/<skill> < ~/.claude/skills/update-mattpocock-skill
 
 ## 11 · implement-spec · PR opens after review
 
-`patches/11-implement-spec-pr-after-review.patch`, added 2026-11-04. Apply after patches 02 and 10.
+`patches/11-implement-spec-pr-after-review.patch`, added 2026-11-04; rewritten on 2026-12-12 over upstream's new step 8, which rewrites and comments on the draft PR this patch never opens. Apply after patches 02 and 10.
 
 - **What it does:** `/implement-spec` stops opening a draft PR after its first merge. It reports the integration branch and what its PR will close, and `/pr-loop` opens that PR once the cross-family review has converged.
 - **Why:** Bugbot and Macroscope reviewed drafts, so each integration push billed them before any cross-family review. wt-records PR #411's first Bugbot review came three hours before it was marked ready.
 
 ## 12 · code-review · bounded reads, findings that close, the live PR body
 
-`patches/12-code-review-bounded-reads-closing-findings.patch`, added 2026-11-16.
+`patches/12-code-review-bounded-reads-closing-findings.patch`, added 2026-11-16; its diff-size commands follow upstream's `git diff --merge-base` since 2026-12-12, with `wc -c` for an untracked file.
 
 - **What it does:** each sub-agent brief lists every source with its size and the route for a large one (slices with `offset` and `limit`, or `ctx_execute` with `file=`), and the reviewer still accounts for every rule. A wording finding names the concrete misreading the current words invite, and a rename covers the whole naming family. A caller can ask for one axis alone, such as a Spec re-check after a description edit. A taste finding that departs from the spec's agreed prototype is a question for the user, with both pictures, and the prototype stays built. When the branch's open PR has the reviewed commit as its head, Spec reads its live body, saved to a file the caller can name, and checks each figure and coverage claim against its source, keeping "no measurable difference" apart from "unchanged" and "observed" apart from "inferred". `/pr-loop` depends on this patch.
 - **Why:** in the tech-tree work, about 60 reviewer reads of large standards and diff files (`CODING_STANDARDS.md` is 20 KB) were refused across six sessions; wording findings went back and forth for three rounds and a rename took three; a centred picture Fable proposed was built, then reversed by the owner; and four late description checks returned 20 findings, wrong figures and coverage claims among them.
