@@ -17,7 +17,7 @@
 +- Check every `set_secret` name against a `secrets.*` reference in CI.
 +- Tell the user how to run it, what you rehearsed, and what only the real run can show. If it's a repeatable setup path, commit it and link it from the README so the next person runs the script instead of asking an AI.
 +
-+**Done when:** every right-answer path reaches the closing summary; each read-only lookup has run once against the real service; every other path asks again, carries on with a warning that says what to do by hand, or prints its own reason above the library's "stopped at stage" line; no declined `confirm` runs its action; and the stand-ins' logs and the scratch `ENV_FILE` show each value from step 1 landing where step 1 said.
++**Done when:** every right-answer path reaches the closing summary; each read-only lookup has run once against the real service; every other path asks again, carries on with a warning that says what to do by hand, or prints its own reason above the library's stop line; no declined `confirm` runs its action; after a success and after a Ctrl-C, nothing `on_exit` should remove is left; and the stand-ins' logs and the scratch `ENV_FILE` show each value from step 1 landing where step 1 said.
 --- a/template.sh
 +++ b/template.sh
 @@ -23,6 +23,7 @@
@@ -28,7 +28,7 @@
  ENV_FILE="${ENV_FILE:-.env}"
  WRITTEN_ENV=()    # KEYs written to ENV_FILE this run
  WRITTEN_SECRET=() # secret NAMEs set this run
-@@ -177,8 +178,32 @@
+@@ -177,8 +178,33 @@
    warn "skipped GitHub variable $name, gh not ready; set it later"
  }
  
@@ -39,15 +39,16 @@
 +# Ctrl-C exits 130 through it, even during a foreground command, with typing
 +# shown again after a hidden prompt.
 +_at_exit() {
-+  local status=$?
++  local status=$? where="at stage $_STAGE_INDEX of $TOTAL_STAGES"
++  (( _STAGE_INDEX )) || where="on its opening screen"
 +  (( status == 0 )) && [[ -z "$_FINISHED" ]] && status=1
 +  (( status )) && printf '\n'
 +  if declare -F on_exit >/dev/null; then ( on_exit ) || true; fi
 +  (( status == 0 )) && return 0
 +  if (( status == 130 )); then
-+    warn "You stopped the wizard at stage $_STAGE_INDEX of $TOTAL_STAGES."
++    warn "You stopped the wizard $where."
 +  else
-+    warn "The wizard stopped at stage $_STAGE_INDEX of $TOTAL_STAGES, before it finished (exit $status)."
++    warn "The wizard stopped $where, before it finished (exit $status)."
 +    note "If nothing above says why, the script has a bug: send this screen to whoever made it."
 +  fi
 +  exit "$status"
