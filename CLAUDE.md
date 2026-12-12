@@ -69,7 +69,7 @@ Rankings, higher = better, so a high cost score means cheap. Cost reflects what 
 
 | model | cost | intelligence | taste |
 |---|---|---|---|
-| gpt-6.3-astra (high reasoning) | 9 | 10 | 8 |
+| gpt-6.3-astra (high reasoning) | 7 | 10 | 8 |
 | sonnet-5.5 | 8 | 5 | 7 |
 | opus-5.5 | 6 | 7 | 8 |
 | fable-5.2 | 5 | 9 | 9 |
@@ -77,7 +77,7 @@ Rankings, higher = better, so a high cost score means cheap. Cost reflects what 
 How to apply:
 - These are defaults, not limits. You have standing permission to override them: if a cheaper model's output doesn't meet the bar, rerun or redo the work with a smarter model without asking. Judge the output, not the price tag. Escalating costs less than shipping mediocre work.
 - Cost should never block using the right model for the job. Lean on the cheaper and faster options to explore widely — gather information, prototype, spike, and run competing hypotheses in parallel — then, once you've settled on the best approach empirically and through a data-driven read of the results, move the finalized work onto the stronger, more expensive model. When the axes genuinely conflict for anything that ships, intelligence > taste > cost.
-- Bulk/mechanical work (clear-spec implementation, data analysis, migrations): gpt-6.3-astra (high reasoning) - it's very cheap, fast and token efficient.
+- Bulk/mechanical work (clear-spec implementation, data analysis, migrations): gpt-6.3-astra (high reasoning) - it's cheap, fast and token efficient.
 - Anything user-facing (UI, copy, API design) needs taste ≥ 7.
 - Reviews of plans/implementations: gpt-6.3-astra (high reasoning), optionally opus-5.5 as an extra independent perspective.
 - Fable reviews in a PR loop run in its tail when the agent judges the changes warrant one, and at its design pause; any other Fable subagent needs my ask or approval.
