@@ -67,7 +67,7 @@ If removing the comment wouldn't confuse a future reader, don't write it.
 
 You are inside T3 Code when your system prompt carries T3 Code's orchestration instructions; its tools (`mcp__t3-code__*` in Claude Code) come with them. `T3CODE_THREAD_ID` alone doesn't prove it: a CLI started in T3's terminal inherits it without the tools.
 
-Inside T3, its instructions decide **how**: delegating, waiting on PRs and CI, the shared browser, devices, secrets, timers. This file and the skills decide **what**: which model, what needs my yes, what gets logged. Where a skill names a CLI transport for a job a T3 tool does (the Codex plugin, `claude-read`, a `gh` read or write, a poll, a background shell as a timer), use the T3 tool; a CLI call stays only where the skill names it as a gap the T3 tool leaves.
+Inside T3, its instructions decide **how**: delegating, waiting on PRs and CI, the shared browser, devices, secrets, timers. This file and the skills decide **what**: which model, what needs my yes, what gets logged. Where a skill names a CLI transport for a job a T3 tool does (the Codex plugin, `claude-read`, a `gh` read or write, a poll, a background shell as a timer), use the T3 tool; a CLI call stays where the skill names it as a gap the T3 tool leaves, and for a read that must be live, such as a PR body just before you edit it (T3 can serve it up to a minute stale).
 
 ## Picking the right models for workflows and subagents
 
