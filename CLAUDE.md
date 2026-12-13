@@ -111,7 +111,7 @@ A handful of targeted background subagents for independent work is not a swarm a
 
 ## Browser Automation
 
-Your own checks of a UI (before calling it fixed, and every no-mistakes run) use `agent-browser`, headless and out of my way. Inside T3, browser work I ask for or want to watch uses T3's `preview_*` browser, by its rules. Run `agent-browser --help` for all commands.
+Use `agent-browser` for web automation. Inside T3, browser work I ask for or want to watch uses T3's `preview_*` browser, by its rules; your own checks of a UI (before calling it fixed, and every no-mistakes run) stay on `agent-browser`, headless and out of my way. Run `agent-browser --help` for all commands.
 
 Core workflow:
 1. `agent-browser open <url>` - Navigate to page
