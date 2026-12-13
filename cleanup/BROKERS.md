@@ -1,6 +1,6 @@
 # Codex Companion brokers
 
-Use this reference only when the inventory contains Companion brokers. Locate the installed source from the broker process's actual `app-server-broker.mjs` path; read its protocol and lifecycle helpers before using a different plugin version.
+Use this reference only when the inventory contains Companion brokers, which the Codex plugin starts in Claude Code sessions outside T3 Code. Locate the installed source from the broker process's actual `app-server-broker.mjs` path; read its protocol and lifecycle helpers before using a different plugin version.
 
 The existing `lib/broker-lifecycle.mjs` provides `loadBrokerSession(cwd)`, `sendBrokerShutdown(endpoint)`, and state cleanup. Loading session metadata is read-only. Connecting through a helper that ensures a session can start a new broker, so avoid that path during inventory.
 

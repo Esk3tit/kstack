@@ -46,7 +46,7 @@ Done when every listed surface has a master/branch pair or a stated reason it ca
 
 ## 4. Second opinion
 
-Hand the log, the diffs and the parity pairs to a reviewer from a different model family from the one that did most of the work: Codex, on the model `CLAUDE.md` names for Codex reviews, through the companion `task`, read-only, when Claude implemented; Claude Opus 5.5 when Codex did. From Codex, run it as the plain command `/Users/<you>/.codex/bin/claude-read claude-opus-5-5 "<brief>" [<extra dirs to read>]` (a copy of kstack `codex/bin/`, the only read-only Claude entry Codex allows outside the sandbox), pointing the brief at files to Read. It flags:
+Hand the log, the diffs and the parity pairs to a reviewer from a different model family from the one that did most of the work: Codex, on the model `CLAUDE.md` names for Codex reviews, when Claude implemented; Claude Opus 5.5 when Codex did. Inside T3 it is a `delegate_task` to that model, briefed to change nothing. Outside T3, Codex runs through the companion `task`, read-only, and from the Codex CLI Claude runs as the plain command `/Users/<you>/.codex/bin/claude-read claude-opus-5-5 "<brief>" [<extra dirs to read>]` (a copy of kstack `codex/bin/`, the only read-only Claude entry Codex allows outside the sandbox), pointing the brief at files to Read. It flags:
 
 - `prod_delta none` rows whose diff says otherwise;
 - accepted `asked no` rows that add a mechanism or widen scope;
@@ -68,7 +68,7 @@ Write the recap as `recap.json` beside the log, in the shape of [sample-recap.js
 | `decided_no_change` | accepted `asked yes` rows with `prod_delta none` |
 | `attention` | step 4's flags and any other `open` row; a call only the user can make is an `owner_call`, with its `options` |
 
-Render it: `python3 ~/.claude/skills/recap-pr/render.py <log dir>/recap.json` writes `recap.html` beside it and prints its path. Show the page to the user: `open` it on a Mac, and in T3 also show it in the thread with T3's HTML render tool, where screenshots on disk show as placeholders because that view can't reach local files. Then print its path, and under it each divergence and owner call in one line, or the page's headline when there are none.
+Render it: `python3 ~/.claude/skills/recap-pr/render.py <log dir>/recap.json` writes `recap.html` beside it and prints its path. Show the page to the user: `open` it on a Mac, and inside T3 also show it in the thread with T3's HTML render tool (below full access, pass its contents as `html`), where screenshots on disk don't show; keep their paths relative to `recap.json`, since below full access T3 refuses a page naming an absolute image path. Then print its path, and under it each divergence and owner call in one line, or the page's headline when there are none.
 
 Then refresh each PR body's `## Behavior changes vs master` section (the `/pr` template, edited as its **Editing the body** says) from the changes still in that PR's final diff: accepted rows nothing has superseded or retracted, with a `prod_delta` other than `none` (`dev:` rows in its **For developers and agents** list), plus open parity divergences. Rejected, reverted, superseded and retracted rows stay in the recap's `rejected_or_reverted` section only.
 

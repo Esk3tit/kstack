@@ -5,7 +5,7 @@ argument-hint: [--max-iterations N] [--until-converged] [--model MODEL] [--base 
 
 # /codexloop
 
-Inside T3, follow its injected instructions for app-owned review rounds and PR tracking; the native CLI transport below applies outside T3.
+Inside T3 Code (CLAUDE.md, **Inside T3 Code**) the reviewer is a delegated child (**Inside T3 Code** below); the two CLI transports after it apply outside T3.
 
 ## Purpose
 Have a reviewer from the **other model family** review the current PR or branch, then fix any **real** findings it reports. Repeat until the reviewer returns no substantive findings (or the max iteration cap is hit). The loop is the same in every harness; only the reviewer call differs.
@@ -16,11 +16,20 @@ Have a reviewer from the **other model family** review the current PR or branch,
 
 ## Reviewer — the other model family
 
-Pick by the harness you are running in. Both reviewers return the same JSON, `{verdict, summary, findings[]}`, each finding `{severity, title, body, file, line_start, line_end, recommendation}`, written to `review.json` (under `R`, or in Codex under the directory `claude-review` prints) as `{"result": <that object>}` or `{"parseError": ...}`, so the steps below are the same for both. `R` is a fresh directory per round, so a stale review never reads as the new one and parallel loops in sibling repos never share files:
+Pick by the harness you are running in. Every reviewer returns the same JSON, `{verdict, summary, findings[]}` with `verdict` `"approve"` when `findings` is empty and `"needs-attention"` otherwise, each finding `{severity, title, body, file, line_start, line_end, recommendation}`, written to `review.json` (under `R`, or in Codex under the directory `claude-review` prints) as `{"result": <that object>}` or `{"parseError": ...}`, so the steps below are the same for every one. `R` is a fresh directory per round, so a stale review never reads as the new one and parallel loops in sibling repos never share files:
 ```bash
 mktemp -d "/tmp/codexloop-$(basename "$(git rev-parse --show-toplevel)").XXXXXX"
 ```
-Use the printed path as `R` for the whole round. Shell variables do not survive between shell calls in either harness: write `COMPANION`, `R`, `SCOPE`, `BASE` and `MODEL` into each command as literals, and run step 2b's `FOCUS`/`PINS`/`REJECTED` lines in the same shell as the companion call in Claude Code, or as step 1's `printf` into `focus.txt` in Codex. A round runs for at most 30 minutes, which can outlast the shell timeout: in Claude Code, launch it from a background shell with that timeout and wait for that shell to exit; in Codex, run it in the foreground with that timeout. `$SCOPE` is this round's target, resolved per preflight: `branch` or `working-tree` (an explicit `--scope` holds for every round).
+Use the printed path as `R` for the whole round. Shell variables do not survive between shell calls in either harness: write `COMPANION`, `R`, `SCOPE`, `BASE` and `MODEL` into each command as literals, and run step 2b's `FOCUS`/`PINS`/`REJECTED` lines in the same shell as the companion call in Claude Code, or as step 1's `printf` into `focus.txt` in Codex. A round runs for at most 30 minutes, which can outlast the shell timeout: inside T3, a timer marks the limit (below); outside T3, in Claude Code, launch it from a background shell with that timeout and wait for that shell to exit; in the Codex CLI, run it in the foreground with that timeout. `$SCOPE` is this round's target, resolved per preflight: `branch` or `working-tree` (an explicit `--scope` holds for every round).
+
+### Inside T3 Code: a delegated review
+
+- **Reviewer:** a new `delegate_task` each round: `role:"review"`, `isolation:"shared"`, `target` the other family's model as CLAUDE.md pins it (GPT-6.3 Astra at high reasoning from Claude; `claude-opus-5-5` from Codex). There is no ready check: a target T3 rejects is `STATUS=FAIL ERROR="reviewer unavailable: <its message>"`. Rounds run one at a time.
+- **Brief**, the child's whole context: the repo path and head SHA; the round's diff command (whole PR: `git diff <merge-base>` under `auto`, `git diff <merge-base> HEAD` under `--scope branch`; fixes: `git diff <last reviewed head> HEAD`; working tree: `git diff HEAD`), plus, under `auto` and working tree, the untracked files to read (`git ls-files --others --exclude-standard`); step 2b's focus text with the round's lines from **Round scope**; the JSON contract above; and "Review only; change nothing in the repo. Write your review to `<R>/review.json` as `{"result": {...}}` whose `findings` is an array, empty when you reviewed the whole scope and found none; if you could not finish the review, write `{"parseError": "<why>"}` instead."
+- **Dispatch:** run this subsection's git commands from the checkout root (`git rev-parse --show-toplevel`). Before the call, save the checkout's fingerprint: `{ git rev-parse HEAD; git ls-files --stage -z; git diff HEAD --binary; git ls-files -o --exclude-standard -z | xargs -0 shasum --; } | shasum > <R>/before`. Once `delegate_task` returns, log the round's one dispatch row with the task id in its evidence (`head <sha>, <scope>, task <id>`), then, if it returned a finished task, go straight to **On completion**; otherwise set the round's limit as a one-time `schedule_task` bound to this thread, 30 minutes out, naming the task id, and end the turn.
+- **Stale wakes:** a completion or a limit timer acts only for the round's latest task while that round has neither a round row nor a dropped row; otherwise it changes nothing.
+- **On completion:** a task that did not complete, or a fingerprint that differs from `<R>/before`, is a failed review (`STATUS=FAIL ERROR="review failed: <reason>"`), with the files left as they are for inspection; otherwise step 2c parses `<R>`. Delete the round's timer. Step 2c's one retry logs this round dropped and dispatches the retry as the next round, with the same scope.
+- **At the limit:** `task_cancel` the task: one it reports completed is handled as on completion; any other is logged dropped (**Round rows**) once its fingerprint matches `<R>/before`; a changed one fails the review as on completion.
 
 ### In Claude Code: Codex, through the openai-codex plugin
 
@@ -40,7 +49,7 @@ fi
     > "$R/review.json" 2>"$R/review.err"
   ```
 
-### In Codex: Claude Opus 5.5, through `claude-review`
+### In the Codex CLI: Claude Opus 5.5, through `claude-review`
 
 `claude -p` needs the network and the user's Claude login, so it must run outside the sandbox, and Codex's allow rules only match a plain command. So the Claude call lives in one script, `~/.codex/bin/claude-review` (a copy of kstack `codex/bin/`), allowed by a rule on its absolute path; it runs no git, so the review itself runs nothing from the reviewed repo unsandboxed. Codex runs every command in a fresh shell: write `R`, `BASE` and the focus text into each command as literal values, and run both steps below from the repo root (`git rev-parse --show-toplevel`), which the wrapper hands Claude.
 
@@ -82,7 +91,7 @@ A branch-scope round reviews one of two scopes:
 **Round rows.** In every mode, a round logs two decision-log rows, each with `phase codexloop`, `source me`, `asked yes`, a `why` naming what the round is for (the first round, fixes to review, a whole-PR pass), `prod_delta none` and result `accepted`: a dispatch row as it starts, and a round row once it is finished (its findings triaged, any accepted fix committed). The dispatch row's decision is `round <n> dispatched on <branch>`, its evidence `head <sha>, <whole-PR, fixes or working-tree>`. The round row's decision is `round <n> (<whole-PR, fixes or working-tree>) on <branch>: <k> findings, <a> accepted, <clean or fixed>` (plus `, reviewer asks whole-PR next` when its summary said `WHOLE_PR`), its evidence `head <sha the review ran on, before this round's fixes>, merge-base <sha>`. A round that ends without a review (the reviewer failed, or its run was lost) logs `round <n> dropped on <branch>` in place of a round row, with the reason as `why`.
 
 - `~/.claude/skills/recap-pr/log.sh --rounds` prints the branch's last two round rows, oldest first, then `next round <n>`: the last round row holds the **last reviewed head**, and survives a compacted context. Rounds are numbered per branch across every run, so a new round takes that `<n>`. It reads only this repo's and this branch's rows, since sibling repos and branches sharing a ticket can share one log; a round row without a branch counts for nothing.
-- It exits 1, naming the round, while a dispatched round has neither a round row nor a dropped row: that round is still pending or untriaged. Wait for its review until the round limit in **Reviewer**; then triage it and log its round row, or cancel its job when it is still known (`/codex:cancel` in Claude Code, `task_cancel` in T3) and log it dropped. A round whose job this turn cannot reach is logged dropped at once.
+- It exits 1, naming the round, while a dispatched round has neither a round row nor a dropped row: that round is still pending or untriaged. Wait for its review until the round limit in **Reviewer**; then triage it and log its round row, or cancel its job when it is still known (`/codex:cancel` in Claude Code, `task_cancel` inside T3) and log it dropped. A round whose job this turn cannot reach is logged dropped at once.
 - A run starts with a whole-PR round unless the branch already has a round row; then it picks up from that row.
 
 Take the next round's scope from the first rule that applies:
@@ -90,8 +99,6 @@ Take the next round's scope from the first rule that applies:
 1. The branch took in base changes since the last reviewed head (`git merge-base origin/<base> HEAD` differs from the logged one, or `git merge-base --is-ancestor <last reviewed head> HEAD` fails) → whole PR, since a fixes diff would carry the base's changes.
 2. HEAD has commits since the last reviewed head → fixes, unless the last round row says `reviewer asks whole-PR next` or `git diff <last reviewed head> HEAD` is empty (an empty commit, or a fix and its revert), which take a whole-PR round instead.
 3. The last round row says `clean` at this head. When that row is a whole-PR round and the round row before it is also `clean` at this head, the loop has converged: record the pass (`~/.claude/skills/recap-pr/log.sh --pass codexloop <head> clean`) and exit `STATUS=CLEAN` (on a re-run, `ITERATIONS=0`, and step 4 pushes only what the remote lacks). Otherwise → whole PR.
-
-Inside T3, each delegated round's brief names its scope (for fixes, the last reviewed head) and carries the same focus lines, and the round is dispatched under the same `--rounds` check and dispatch row, so rounds run one at a time.
 
 ### Design pause
 
@@ -109,7 +116,7 @@ Done when the round has started or the run has exited `PAUSED`.
 ## Instructions
 
 1. **Preflight — validate environment and inputs:**
-   - Pick the reviewer for this harness and run its ready check.
+   - Pick the reviewer for this harness and run its ready check, if it has one.
    - Confirm working tree is clean or changes are committed (abort if dirty untracked fixes in progress).
    - Determine base branch: explicit `--base` arg wins; otherwise auto-detect via `git symbolic-ref refs/remotes/origin/HEAD` (falls back to `master` then `main`). Confirm it exists.
    - Parse optional `--max-iterations` (default 5), `--model` (default: the reviewer's), and `--scope` (default `auto`).
@@ -127,7 +134,7 @@ Done when the round has started or the run has exited `PAUSED`.
    git fetch origin <base> --quiet
    ```
 
-   Confirm `~/.claude/skills/recap-pr/log.sh --rounds` exits 0 (on exit 1, settle the round it names, **Round rows**) and take this round's number from its `next round`. Under `--until-converged`, pick this iteration's round scope, which may end the loop, and run the **Design pause** check (Round scope). Then log the round's dispatch row (**Round rows**).
+   Confirm `~/.claude/skills/recap-pr/log.sh --rounds` exits 0 (on exit 1, settle the round it names, **Round rows**) and take this round's number from its `next round`. Under `--until-converged`, pick this iteration's round scope, which may end the loop, and run the **Design pause** check (Round scope). Then log the round's dispatch row (**Round rows**); inside T3, log it once `delegate_task` returns the task id (**Inside T3 Code**).
 
    **b. Run the review call** from the Reviewer section with this focus text, plus, under `--until-converged`, the round's scope and focus lines from **Round scope**:
    ```bash
@@ -142,22 +149,26 @@ Done when the round has started or the run has exited `PAUSED`.
    **c. Parse the structured findings** (extract compactly with node so raw JSON stays out of context):
    ```bash
    node -e '
+   const o=[];
+   try{(()=>{
    const j=JSON.parse(require("fs").readFileSync(process.argv[1]+"/review.json","utf8"));
-   if(j.parseError && !j.result){console.log("PARSE_ERROR: "+j.parseError);process.exit(0);}
-   const f=(j.result&&j.result.findings)||[];
-   if(!f.length&&(j.result&&j.result.verdict)!=="approve"){console.log("PARSE_ERROR: nothing reviewed: "+((j.result&&j.result.summary)||"no result"));process.exit(0);}
+   const r=j&&j.result;
+   if(j&&j.parseError&&!r){o.push("PARSE_ERROR: "+j.parseError);return;}
+   if(!r||!Array.isArray(r.findings)){o.push("PARSE_ERROR: no findings array: "+String((r&&r.summary)||"no result"));return;}
+   const f=r.findings;
+   if(!f.length&&r.verdict!=="approve"){o.push("PARSE_ERROR: nothing reviewed: "+String(r.summary||"no result"));return;}
    const rank={critical:0,high:1,medium:2,low:3};
-   console.log("VERDICT: "+((j.result&&j.result.verdict)||"n/a"));
-   console.log("COUNT: "+f.length);
-   console.log("SUMMARY: "+((j.result&&j.result.summary)||"").replace(/\s+/g," "));
+   o.push("VERDICT: "+(r.verdict||"n/a"),"COUNT: "+f.length,"SUMMARY: "+String(r.summary||"").replace(/\s+/g," "));
    f.sort((a,b)=>(rank[a.severity]??3)-(rank[b.severity]??3)).forEach(x=>{
-     console.log(`- [${x.severity}] ${x.title} (${x.file}:${x.line_start||"?"})`);
-     if(x.body)console.log("  "+x.body.replace(/\s+/g," "));
-     if(x.recommendation)console.log("  rec: "+x.recommendation.replace(/\s+/g," "));
-   });' "<the round's R path>"
+     o.push(`- [${x.severity}] ${x.title} (${x.file}:${x.line_start||"?"})`);
+     if(x.body)o.push("  "+String(x.body).replace(/\s+/g," "));
+     if(x.recommendation)o.push("  rec: "+String(x.recommendation).replace(/\s+/g," "));
+   });
+   })();}catch(e){o.length=0;o.push("PARSE_ERROR: unreadable review: "+String(e&&e.message).split("\n")[0]);}
+   console.log(o.join("\n"));' "<the round's R path>"
    ```
    - **CLEAN detection:** `COUNT: 0` (empty `findings`) → print `STATUS=CLEAN ITERATIONS=<n>` and exit the loop. Under `--until-converged`: a clean round (Round scope); log its round row before the next iteration.
-   - **PARSE_ERROR:** the review is unparseable, or its empty list comes without an `approve`, so the reviewer read nothing. Retry it once, in a fresh `R`; if it still fails, `STATUS=FAIL ERROR="<the PARSE_ERROR line>"`.
+   - **PARSE_ERROR:** the review is missing or unparseable, has no `findings` array, or its empty list comes without an `approve`, so the reviewer read nothing. Retry it once, in a fresh `R`; if it still fails, `STATUS=FAIL ERROR="<the PARSE_ERROR line>"`.
    - Otherwise list the findings to the user (severity, `file:line`, issue) and proceed to 2d.
 
    **d. Triage, then fix:**
@@ -165,7 +176,7 @@ Done when the round has started or the run has exited `PAUSED`.
    - **Watch for flip-flopping across iterations.** If the reviewer now suggests reverting or contradicting a change it (or a prior iteration) requested, STOP. Do not apply it. Treat flip-flop as a signal the loop has converged — exit with `STATUS=CLEAN` and surface the contradiction to the user. Under `--until-converged`: reject it as one more finding and surface it (Round scope). Cross-check each new finding against every round's `codexloop` rows on this branch in the decision log.
    - **Log every finding**, accepted or rejected, as one decision-log row (`phase codexloop`, `source codex` or `claude`, `asked no`; format in LEDGER.md) whose decision starts `F<round>.<k> on <branch>: <title>`: its ID names the round that first raised it and its place in that round's list. A finding that repeats an earlier one keeps that one's ID; one that repeats a rejected ID without new evidence is rejected again under it, and one with new evidence is judged afresh under it. The user audits these rows with `/recap-pr` before merge.
    - For findings you accept, read the referenced file and apply the **smallest correct fix** (prefer Edit over Write), wording a fix to text an agent follows by `~/.agents/skills/writing-for-agents/SKILL.md` from the finding's substance rather than the reviewer's phrasing. Do NOT blindly apply the reviewer's `recommendation` — verify against the actual code and reject if wrong or out of scope.
-   - **Optional escalation (Claude Code):** for a genuinely hard finding that needs deep multi-file debugging (not a smallest-fix), you may subcontract that one fix to Codex via the plugin's rescue primitive — `node "$COMPANION" task --write --model "<CLAUDE.md's implementation model>" "<tight fix prompt>"` (equivalent to `/codex:rescue`) — then review its diff before staging. Default remains: you apply the fix.
+   - **Optional escalation (from Claude):** for a genuinely hard finding that needs deep multi-file debugging (not a smallest-fix), you may subcontract that one fix to Codex on CLAUDE.md's implementation model, then review its diff before staging. Inside T3, for the thread's own repo, it is a `delegate_task` with `isolation:"worktree"`, which starts from HEAD without this iteration's uncommitted edits, so give it a finding those edits don't touch and apply its commit with `git cherry-pick --no-commit`; outside T3 it is the plugin's rescue primitive, `node "$COMPANION" task --write --model "<model>" "<tight fix prompt>"` (equivalent to `/codex:rescue`). Default remains: you apply the fix.
    - **Keep it clean.** Do not leave explanatory comments about the fix, the finding, or the iteration. No "// addressed in codexloop" markers, no narrating-what-the-code-does comments. Only add a comment if a genuinely non-obvious invariant requires it.
    - Run fast verification after fixes using repo-appropriate commands (e.g., `make lint`, `pnpm run lint`, `npm run lint`, and relevant `pytest`/`vitest`/`playwright` if test files changed).
 
@@ -185,7 +196,7 @@ Done when the round has started or the run has exited `PAUSED`.
 4. **Post-loop push (only on `STATUS=CLEAN`):**
    - Confirm current branch is not `master`/`main` (abort push if it is).
    - Confirm commits exist beyond the base: `git log origin/<base>..HEAD --oneline` is non-empty.
-   - Wait out any final-pass review still running on the PR, until it lands or its deadline passes (in `~/.agents/skills/pr-loop/`, TAIL.md's **The final pass** and COMMENTS.md's **Waits**): a push cancels it.
+   - Wait out any final-pass review still running on the PR, until it lands or its deadline passes (in `~/.agents/skills/pr-loop/`, TAIL.md's **The final pass** and COMMENTS.md's **Waits**): a push cancels it. Inside T3 this wait runs to the latest of those deadlines even when the reviews land sooner, since a pass holds no PR watch: a one-time `schedule_task` at that time, whose wake resumes this push.
    - Push the current branch with upstream tracking: `git push -u origin HEAD`.
    - Never force-push. If the remote has diverged, STOP and surface the conflict to the user instead.
    - If an open PR exists for this branch, print its URL (`gh pr view --json url -q .url`).
@@ -196,7 +207,7 @@ Done when the round has started or the run has exited `PAUSED`.
    - If pushed: print the remote URL and any associated PR URL.
 
 ## Constraints
-- **The reviewer is always the other model family** — Codex through the plugin companion from Claude Code, Claude Opus 5.5 through `claude-review` from Codex. Never review your own family's work.
+- **The reviewer is always the other model family** — inside T3 a delegated child on that family's model; outside T3, Codex through the plugin companion from Claude Code, Claude Opus 5.5 through `claude-review` from the Codex CLI. Never review your own family's work.
 - **Findings come as structured JSON** — parse `result.findings` (severity/title/body/file/line_start/recommendation); an approved review with an empty array = CLEAN. Never scrape prose and never treat a parse failure as CLEAN.
 - **Detect flip-flops** — if the reviewer contradicts a prior iteration's change (suggesting to revert or invert it), STOP and exit CLEAN (under `--until-converged`, reject it as one more finding; Round scope). The decision log's `codexloop` rows are the history to cross-check.
 - **No explanatory comments** — keep diffs clean. No "// per review" or narrative comments. Comments only for non-obvious invariants.
