@@ -18,7 +18,7 @@ Every PR needs **Standards** and **Spec** (`/code-review`'s axes) and **Codex** 
 - **Triage.** Every finding, whichever pass raised it, goes through [TRIAGE.md](TRIAGE.md) before it is fixed or rejected.
 - **A finding that would undo** a change another pass's finding made in this run is logged `rejected`, plus an `open` row putting both findings to the user as one question.
 - **Open questions.** Each `open` row the user has not answered goes into its PR's open questions as it is logged, and any one missing there goes in before each `log.sh --check` of the PR and at any hand-back.
-- **Hand-backs.** Before any hand-back, step 7's or an earlier stop's, unwatch each PR this run watches (`unwatch_pull_request`) and delete its pending timers (`delete_scheduled_task`).
+- **Hand-backs.** Inside T3, before any hand-back, step 7's or an earlier stop's, unwatch each PR this run watches (`unwatch_pull_request`) and delete its pending timers (`delete_scheduled_task`). Step 5's wait, which ends a turn with the watch on, is not a hand-back.
 - **Prototype questions.** A taste finding from Standards, Spec or Fable that departs from the spec's agreed prototype goes to the user as a question showing both pictures, the prototype as built and the proposal: one standalone gallery per question, under its own `--marker` (`no-mistakes-frontend` step 8), posted once on the PR. The prototype stays built until they choose.
 
 ## 1. Cross-family review to convergence

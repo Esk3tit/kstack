@@ -267,8 +267,9 @@ Read the layer 1 copy once against the top test, and fix anything that only
 makes sense to someone who has seen the diff. Then show the report and give the
 user its path: inside T3 Code (CLAUDE.md, **Inside T3 Code**), pass the file
 to `html_preview`, then `html_render` it in the thread (below full access, pass
-its contents as `html`, since a path is refused); elsewhere, open it in the
-user's browser (`open <path>` on macOS).
+its contents as `html`, since a path is refused), and when T3 refuses the
+page, open it in the user's browser instead; elsewhere, open it in the user's
+browser (`open <path>` on macOS).
 
 **Complete when:** the layer 1 copy passes the top test and the report is
 rendered in the T3 thread or open in the user's browser.
