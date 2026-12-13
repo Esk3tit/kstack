@@ -196,7 +196,7 @@ Done when the round has started or the run has exited `PAUSED`.
 4. **Post-loop push (only on `STATUS=CLEAN`):**
    - Confirm current branch is not `master`/`main` (abort push if it is).
    - Confirm commits exist beyond the base: `git log origin/<base>..HEAD --oneline` is non-empty.
-   - Wait out any final-pass review still running on the PR, until it lands or its deadline passes (in `~/.agents/skills/pr-loop/`, TAIL.md's **The final pass** and COMMENTS.md's **Waits**): a push cancels it. Inside T3 this wait is a one-time `schedule_task` at the latest of those deadlines with no PR watch, and its wake resumes this push.
+   - Wait out any final-pass review still running on the PR, until it lands or its deadline passes (in `~/.agents/skills/pr-loop/`, TAIL.md's **The final pass** and COMMENTS.md's **Waits**): a push cancels it. Inside T3 this wait runs to the latest of those deadlines even when the reviews land sooner, since a pass holds no PR watch: a one-time `schedule_task` at that time, whose wake resumes this push.
    - Push the current branch with upstream tracking: `git push -u origin HEAD`.
    - Never force-push. If the remote has diverged, STOP and surface the conflict to the user instead.
    - If an open PR exists for this branch, print its URL (`gh pr view --json url -q .url`).
