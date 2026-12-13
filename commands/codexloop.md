@@ -26,8 +26,8 @@ Use the printed path as `R` for the whole round. Shell variables do not survive 
 
 - **Reviewer:** a new `delegate_task` each round: `role:"review"`, `isolation:"shared"`, `target` the other family's model as CLAUDE.md pins it (GPT-6.3 Astra at high reasoning from Claude; `claude-opus-5-5` from Codex). There is no ready check: a target T3 rejects is `STATUS=FAIL ERROR="reviewer unavailable: <its message>"`. Rounds run one at a time.
 - **Brief**, the child's whole context: the repo path and head SHA; the round's diff command (whole PR under `auto`: `git diff <merge-base>`; `--scope branch`: `git diff <merge-base> HEAD`; fixes: `git diff <last reviewed head> HEAD`; working tree: `git diff HEAD`), plus, under `auto` and working tree, the untracked files to read (`git ls-files --others --exclude-standard`); step 2b's focus text with the round's lines from **Round scope**; the JSON contract above; and "Review only; change nothing in the repo. Write your review to `<R>/review.json` as `{"result": {...}}` whose `findings` is an array, empty when you reviewed the whole scope and found none; if you could not finish the review, write `{"parseError": "<why>"}` instead."
-- **Dispatch:** run this subsection's git commands from the checkout root (`git rev-parse --show-toplevel`). Before the call, save the checkout's fingerprint: `{ git rev-parse HEAD; git ls-files --stage -z; git diff HEAD --binary; git ls-files -o --exclude-standard -z | xargs -0 shasum; } | shasum > <R>/before`. Once `delegate_task` returns, log the round's one dispatch row with the task id in its evidence (`head <sha>, <scope>, task <id>`), then, if it returned a finished task, go straight to **On completion**; otherwise set the round's limit as a one-time `schedule_task` bound to this thread, 30 minutes out, naming the task id, and end the turn.
-- **On completion:** a task that did not complete, or a fingerprint that differs from `<R>/before`, is a failed review (`STATUS=FAIL ERROR="review failed: <reason>"`), with the files left as they are for inspection; otherwise step 2c parses `<R>`. Delete the round's timer. Step 2c's one retry logs this round dropped and dispatches the retry as the next round, with the same scope.
+- **Dispatch:** run this subsection's git commands from the checkout root (`git rev-parse --show-toplevel`). Before the call, save the checkout's fingerprint: `{ git rev-parse HEAD; git ls-files --stage -z; git diff HEAD --binary; git ls-files -o --exclude-standard -z | xargs -0 shasum --; } | shasum > <R>/before`. Once `delegate_task` returns, log the round's one dispatch row with the task id in its evidence (`head <sha>, <scope>, task <id>`), then, if it returned a finished task, go straight to **On completion**; otherwise set the round's limit as a one-time `schedule_task` bound to this thread, 30 minutes out, naming the task id, and end the turn.
+- **On completion:** act only for the round's latest task while that round has neither a round row nor a dropped row; otherwise the completion changes nothing. A task that did not complete, or a fingerprint that differs from `<R>/before`, is a failed review (`STATUS=FAIL ERROR="review failed: <reason>"`), with the files left as they are for inspection; otherwise step 2c parses `<R>`. Delete the round's timer. Step 2c's one retry logs this round dropped and dispatches the retry as the next round, with the same scope.
 - **At the limit:** act only for the round's latest task while that round has neither a round row nor a dropped row; otherwise the timer changes nothing. Then `task_cancel` the task: one it reports completed is handled as on completion; any other is logged dropped (**Round rows**).
 
 ### In Claude Code: Codex, through the openai-codex plugin
@@ -148,7 +148,7 @@ Done when the round has started or the run has exited `PAUSED`.
    **c. Parse the structured findings** (extract compactly with node so raw JSON stays out of context):
    ```bash
    node -e '
-   const j=JSON.parse(require("fs").readFileSync(process.argv[1]+"/review.json","utf8"));
+   let j;try{j=JSON.parse(require("fs").readFileSync(process.argv[1]+"/review.json","utf8"));}catch(e){console.log("PARSE_ERROR: unreadable review.json: "+e.message.split("\n")[0]);process.exit(0);}
    if(j.parseError && !j.result){console.log("PARSE_ERROR: "+j.parseError);process.exit(0);}
    if(!Array.isArray(j.result&&j.result.findings)){console.log("PARSE_ERROR: no findings array: "+((j.result&&j.result.summary)||"no result"));process.exit(0);}
    const f=j.result.findings;
@@ -164,7 +164,7 @@ Done when the round has started or the run has exited `PAUSED`.
    });' "<the round's R path>"
    ```
    - **CLEAN detection:** `COUNT: 0` (empty `findings`) → print `STATUS=CLEAN ITERATIONS=<n>` and exit the loop. Under `--until-converged`: a clean round (Round scope); log its round row before the next iteration.
-   - **PARSE_ERROR:** the review is unparseable, has no `findings` array, or its empty list comes without an `approve`, so the reviewer read nothing. Retry it once, in a fresh `R`; if it still fails, `STATUS=FAIL ERROR="<the PARSE_ERROR line>"`.
+   - **PARSE_ERROR:** the review is missing or unparseable, has no `findings` array, or its empty list comes without an `approve`, so the reviewer read nothing. Retry it once, in a fresh `R`; if it still fails, `STATUS=FAIL ERROR="<the PARSE_ERROR line>"`.
    - Otherwise list the findings to the user (severity, `file:line`, issue) and proceed to 2d.
 
    **d. Triage, then fix:**
