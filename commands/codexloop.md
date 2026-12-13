@@ -29,7 +29,7 @@ Use the printed path as `R` for the whole round. Shell variables do not survive 
 - **Dispatch:** run this subsection's git commands from the checkout root (`git rev-parse --show-toplevel`). Before the call, save the checkout's fingerprint: `{ git rev-parse HEAD; git ls-files --stage -z; git diff HEAD --binary; git ls-files -o --exclude-standard -z | xargs -0 shasum --; } | shasum > <R>/before`. Once `delegate_task` returns, log the round's one dispatch row with the task id in its evidence (`head <sha>, <scope>, task <id>`), then, if it returned a finished task, go straight to **On completion**; otherwise set the round's limit as a one-time `schedule_task` bound to this thread, 30 minutes out, naming the task id, and end the turn.
 - **Stale wakes:** a completion or a limit timer acts only for the round's latest task while that round has neither a round row nor a dropped row; otherwise it changes nothing.
 - **On completion:** a task that did not complete, or a fingerprint that differs from `<R>/before`, is a failed review (`STATUS=FAIL ERROR="review failed: <reason>"`), with the files left as they are for inspection; otherwise step 2c parses `<R>`. Delete the round's timer. Step 2c's one retry logs this round dropped and dispatches the retry as the next round, with the same scope.
-- **At the limit:** `task_cancel` the task: one it reports completed is handled as on completion; any other is logged dropped (**Round rows**).
+- **At the limit:** `task_cancel` the task: one it reports completed is handled as on completion; any other is logged dropped (**Round rows**) once its fingerprint matches `<R>/before`; a changed one fails the review as on completion.
 
 ### In Claude Code: Codex, through the openai-codex plugin
 
