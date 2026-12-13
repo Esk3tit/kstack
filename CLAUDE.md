@@ -65,7 +65,7 @@ If removing the comment wouldn't confuse a future reader, don't write it.
 
 ## Inside T3 Code
 
-You are inside T3 Code when your system prompt carries T3 Code's orchestration instructions and its tools are yours (`delegate_task`, `watch_pull_request`; in Claude Code `mcp__t3-code__*`, possibly behind ToolSearch, so search once before calling them absent). `T3CODE_THREAD_ID` alone doesn't prove it: a CLI started in T3's terminal inherits it without the tools.
+You are inside T3 Code when your system prompt carries T3 Code's orchestration instructions; its tools (`mcp__t3-code__*` in Claude Code) come with them. `T3CODE_THREAD_ID` alone doesn't prove it: a CLI started in T3's terminal inherits it without the tools.
 
 Inside T3, its instructions decide **how**: delegating, waiting on PRs and CI, the shared browser, devices, secrets, timers. This file and the skills decide **what**: which model, what needs my yes, what gets logged. Where a skill names a CLI transport for a job a T3 tool does (the Codex plugin, `claude-read`, a `gh` read or write, a poll, a background shell as a timer), use the T3 tool; a CLI call stays only where the skill names it as a gap the T3 tool leaves.
 
@@ -88,7 +88,7 @@ How to apply:
 - Reviews of plans/implementations: gpt-6.3-astra (high reasoning), optionally opus-5.5 as an extra independent perspective.
 - Fable reviews in a PR loop run in its tail when the agent judges the changes warrant one, and at its design pause; any other Fable subagent needs my ask or approval.
 - Never use Haiku.
-- Mechanics inside T3: its rules pick the transport; pin the model and effort this table picks on every child. GPT is a `delegate_task` with `target` `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}`. A Claude model from a Claude thread is a native `Agent` with its `model`, or a `delegate_task` to `claudeAgent` where T3's rules call for one (a worktree or background child); from Codex it is always a `delegate_task` to `claudeAgent` with `claude-opus-5-5`, `claude-sonnet-5-5` or `claude-fable-5-2`. Provider ids come from `orchestrator_capabilities`. Parallel writers each get `isolation:"worktree"`: a fresh local checkout of your HEAD without uncommitted edits (a linked machine rejects it). A rejected model is reported, never swapped for another model or the plugin.
+- Mechanics inside T3: its rules pick native subagent or `delegate_task`; every child pins the model and effort this table picks. GPT's `target` is `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}`; a Claude model's is `claudeAgent` with `claude-opus-5-5`, `claude-sonnet-5-5` or `claude-fable-5-2` (a native `Agent` takes the same model). An `isolation:"worktree"` child starts from your HEAD without uncommitted edits, and only on this machine.
 - Mechanics outside T3 (terminal Claude Code): the GPT models are handled natively via the `openai/codex-plugin-cc` plugin inside Claude Code, which reads your user-level `~/.codex/config.toml`. Pass `--model gpt-6.3-astra` on every Codex call you start, so its model stays pinned whatever that config's default becomes: reviews (the companion's `review` / `adversarial-review`, `/codexloop` rounds run from Claude Code, a review run through the companion's `task`), implementation (`/codex:rescue`, the companion's `task`) and all other Codex work. Avoid writing custom bash scripts; instead, utilize the plugin's built-in tools and skills:
     - `/codex:review` - Run non-destructive, read-only code quality assessments. Supports `--base <ref>` for branch analysis.
     - `/codex:adversarial-review` - Perform a skeptical design review to pressure-test tradeoffs, auth, and reliability. Append custom focus text at the end of the command to steer the focus.
@@ -107,7 +107,7 @@ Before using dynamic workflows, ultracode, or any harness feature that immediate
 
 State three things and then wait: what the fan-out would do, roughly what it costs (agent count and token order-of-magnitude), and what the serial alternative is. Approval for one fan-out does not carry to the next one.
 
-A handful of targeted background subagents for independent work is not a swarm and does not need this — the gate is for the features that spawn dozens at once. Inside T3 it covers `create_threads` batches, T3 workflows, and many `delegate_task` children at once; a background subagent there is a `delegate_task` child.
+A handful of targeted background subagents for independent work is not a swarm and does not need this — the gate is for the features that spawn dozens at once. Inside T3 it covers `create_threads` batches, T3 workflows, and many `delegate_task` children at once.
 
 ## Browser Automation
 

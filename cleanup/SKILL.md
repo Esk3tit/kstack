@@ -11,7 +11,7 @@ Account for the resources a coding session left behind. A bare invocation produc
 
 Use process ancestry, working directories, command references, start times, listening sockets, and the native app's live task/session state. Record the session or task, PID and start time, process group, worktree, and any intentionally retained job. Age and PID 1 parenting are clues, not proof that work has finished.
 
-- In T3, inspect live runs and use app-owned cancellation for an owned task: `task_cancel` for a delegated child (it also stops that child's own delegates), `t3_preview_close` for a browser tab this session opened. A completed turn can still have live children or a retained background job.
+- Inside T3, inspect live runs and use app-owned cancellation for an owned task: `task_cancel` for a delegated child (it also stops that child's own delegates), `t3_preview_close` for a browser tab this session opened. A completed turn can still have live children or a retained background job.
 - For Codex Companion brokers, follow [BROKERS.md](BROKERS.md) to inspect loaded threads and active jobs without starting a broker. An active or busy broker stays running. Use its existing shutdown path for a confirmed finished owner, then verify the captured descendants exited.
 - For Python workers and preview servers, check their controller, child processes, jobs, and served paths. An interpreter in one worktree can run with a different working directory.
 - For local PRC Docker resources, use `test-prc-locally` and its exact session/compose-project labels. Other projects remain untouched.
@@ -30,7 +30,7 @@ Done when every selected process/resource is gone or listed with its reason for 
 
 ## Retire worktrees
 
-Read `git worktree list --porcelain`, then check each selected checkout's current status, head, branch, live process references, and app/thread binding (in T3, `t3_worktree_list` and `t3_worktree_status`). A `delegate_task` child's worktree stays after the child finishes, so it is this session's to retire. Confirm the work is finished. An ancestor of a freshly checked base is evidence of retained commits; a squash merge needs its own merge-state check.
+Read `git worktree list --porcelain`, then check each selected checkout's current status, head, branch, live process references, and app/thread binding (inside T3, `t3_worktree_list` and `t3_worktree_status`). A `delegate_task` child's worktree stays after the child finishes, so it is this session's to retire. Confirm the work is finished. An ancestor of a freshly checked base is evidence of retained commits; a squash merge needs its own merge-state check.
 
 Check installed skill and command links too. A checkout serving live entrypoints stays until those links are repointed and verified.
 
@@ -46,6 +46,6 @@ Done when removed checkouts have a recorded retention decision and preserved art
 
 When asked whether a session is good to archive, report its processes, brokers, servers, Docker containers/volumes/networks, and worktree retention. Distinguish this session's resources from other owners. Say what remains live, why, and where saved artifacts are kept.
 
-A clean verdict requires no unintended owned resources. Intentionally retained live work can remain only when the user's retention decision is recorded and the app's archive action is confirmed to preserve that work. If archive/cancellation behavior is unknown, report that gap before calling the session safe to archive. In T3, a parent thread archives cleanly only once its delegated tasks have finished or been cancelled, and a PR it still watches keeps it from settling; settle it with `t3_thread_organize` when asked.
+A clean verdict requires no unintended owned resources. Intentionally retained live work can remain only when the user's retention decision is recorded and the app's archive action is confirmed to preserve that work. If archive/cancellation behavior is unknown, report that gap before calling the session safe to archive. Inside T3, a parent thread archives cleanly only once its delegated tasks have finished or been cancelled, and a PR it still watches keeps it from settling; settle it with `t3_thread_organize` when asked.
 
 Record the executed actions, remaining identities, verification, and any measured resource change in the existing decision log. RSS totals include shared pages and are estimates rather than guaranteed reclaimed RAM.
