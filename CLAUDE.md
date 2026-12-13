@@ -21,9 +21,7 @@ When making technical decisions, give no weight to development cost or engineeri
 
 For stale session resources or an archive verdict, use the shared `cleanup` skill. For authorized merge-ready work, use `pr-loop`. Before delegating, read `~/.agents/skills/pr-loop/HANDOFF.md`.
 
-For one-off or infrequent operational work, start with the **simplest direct end-to-end path**. Do not build wrappers, control planes, policy layers, custom verifiers, or automation unless the direct path exposes a concrete blocker or a repeated need that justifies the added machinery.
-
-This is not a cost argument and does not soften the section above — effort is still not a factor. Unneeded machinery is *worse* on the axes that decide: it adds surface to maintain, more places to be wrong, and indirection between you and the thing you were actually asked to do. Build it when the direct path proves it's needed, not in anticipation.
+For one-off or infrequent operational work, start with the **simplest direct end-to-end path**. Do not build wrappers, control planes, policy layers, custom verifiers, or automation unless the direct path exposes a concrete blocker or a repeated need. This is not a cost argument: unneeded machinery is *worse* on the axes that decide — more surface to maintain, more places to be wrong.
 
 ## Bug fixes
 
@@ -41,27 +39,13 @@ Apply that same high standard to engineering excellence: lint, test failures, an
 
 ## Auto-generated files — never hand-edit
 
-Never manually modify `CHANGELOG.md` files, or any file marked as auto-generated. If the content is wrong, fix the generator or the source it reads, then regenerate — a hand-edit is silently reverted on the next run and shows up as noise in the diff.
-
-Look for the signals before editing any file you did not write: a `@generated` / "DO NOT EDIT" header, a `.lock` extension, or the file being listed as generated output in the repo's docs or build config.
+Never manually modify `CHANGELOG.md` files, or any file marked as auto-generated. If the content is wrong, fix the generator or the source it reads, then regenerate.
 
 ## Code comments — sparse by default
 
 Where a repo's lint bans comments (wt-records does), write none; a decision that meets the domain-modeling skill's ADR-FORMAT.md bar goes in an ADR.
 
-Default to **NO comments**. Well-named identifiers explain WHAT. Only add a comment when WHY is non-obvious from reading the code: a hidden constraint, subtle invariant, workaround for a specific bug, surprising behavior.
-
-When a comment IS needed:
-- Inline and block comments beside code should be **1 concise line** when possible,
-  with a **maximum of 2 lines**.
-- Module and function docstrings may exceed 2 lines when needed to document their
-  interface, behavior, invariants, or failure modes.
-- No narrative comment blocks or comment section headers.
-- No explaining what the code already shows ("// loop through users", "// set the value").
-- **NEVER reference phases, tasks, plan steps, Linear issues, ticket IDs, PR numbers, iteration numbers, or code-review findings in comments.** Examples to avoid: `// Phase 2`, `// Step 4`, `// PRO-1158`, `// PR #1234`, `// per code review`, `// addressed in iteration 3`, `// fix for issue X`. These belong in the commit message and rot fast — they look dirty in the codebase.
-- No "// removed X" or "// changed Y" markers — git diff already shows that.
-
-If removing the comment wouldn't confuse a future reader, don't write it.
+Default to **NO comments**. Add one only when the WHY is non-obvious: a hidden constraint, subtle invariant, workaround for a specific bug, surprising behavior. Keep it to 1 line, 2 at most; docstrings may run longer to document an interface. **Never reference phases, plan steps, tickets, PR numbers, iterations or review findings in comments**, and no "removed X"/"changed Y" markers — those belong in the commit message.
 
 ## Inside T3 Code
 
@@ -82,7 +66,7 @@ Rankings, higher = better, so a high cost score means cheap. Cost reflects what 
 
 How to apply:
 - These are defaults, not limits. You have standing permission to override them: if a cheaper model's output doesn't meet the bar, rerun or redo the work with a smarter model without asking. Judge the output, not the price tag. Escalating costs less than shipping mediocre work.
-- Cost should never block using the right model for the job. Lean on the cheaper and faster options to explore widely — gather information, prototype, spike, and run competing hypotheses in parallel — then, once you've settled on the best approach empirically and through a data-driven read of the results, move the finalized work onto the stronger, more expensive model. When the axes genuinely conflict for anything that ships, intelligence > taste > cost.
+- Cost never blocks the right model: explore widely on cheap models, then move the work that ships to the stronger one. When the axes conflict for anything that ships, intelligence > taste > cost.
 - Clear-spec work, where every decision is already made (implementation to a settled spec, data analysis, migrations): sonnet-5.5. Work that still needs judgement (ambiguity, open-ended calls, long-horizon tasks): gpt-6.3-astra (high reasoning).
 - Anything user-facing (UI, copy, API design) needs taste ≥ 7.
 - Reviews of plans/implementations: gpt-6.3-astra (high reasoning), optionally opus-5.5 as an extra independent perspective.
@@ -97,7 +81,6 @@ How to apply:
 - Outside T3, Claude models (sonnet-5.5, opus-5.5, fable-5.2) run via the Agent/Workflow model parameter. From the Codex CLI, they run through `/Users/<you>/.codex/bin/claude-read claude-opus-5-5 "<brief>" [<extra dirs to read>]` (Fable: `claude-fable-5-2`) (a copy of kstack `codex/bin/`), pointing the brief at files to Read; Codex allows only that read-only wrapper outside the sandbox, as a plain command.
 
 Outside T3, using Codex inside workflows and subagents:
-- Subagents and automated workflows should call the plugin's native slash commands or its exposed `codex-cli-runtime` skills to delegate tasks directly, omitting the need for raw terminal wrappers.
 - **Always run long Codex work in the background.** Any Codex job that could plausibly run more than a few minutes must use the plugin's background path (`/codex:review --background`, `/codex:adversarial-review --background`, or `task --background` behind `/codex:rescue`), which spawns a detached worker that survives past Bash's ~10-minute timeout. A synchronous run that trips that timeout tears the call down and we lose all output — never risk that. Launch in the background, then poll `/codex:status` and collect the result with `/codex:result` (or `--wait` only when the work is genuinely small).
 - **Isolate parallel write-capable Codex agents in their own git worktrees.** The Codex plugin runs in the shared checkout — verified: it does NOT create its own worktrees (it resolves to the repo root/cwd and edits in place). So when fanning out multiple `--write` implementation agents over GPT in parallel, give each one an isolated worktree (e.g. Workflow's `isolation: 'worktree'`) so their edits don't collide in the shared tree. Serial single-agent runs don't need this. Re-verify the plugin's behavior if its version changes, in case it starts managing worktrees itself.
 
@@ -111,10 +94,4 @@ A handful of targeted background subagents for independent work is not a swarm a
 
 ## Browser Automation
 
-Use `agent-browser` for web automation. Inside T3, browser work I ask for or want to watch uses T3's `preview_*` browser, by its rules; your own checks of a UI (before calling it fixed, and every no-mistakes run) stay on `agent-browser`, headless and out of my way. Run `agent-browser --help` for all commands.
-
-Core workflow:
-1. `agent-browser open <url>` - Navigate to page
-2. `agent-browser snapshot -i` - Get interactive elements with refs (@e1, @e2)
-3. `agent-browser click @e1` / `fill @e2 "text"` - Interact using refs
-4. Re-snapshot after page changes
+Use `agent-browser` for web automation. Inside T3, browser work I ask for or want to watch uses T3's `preview_*` browser, by its rules; your own checks of a UI (before calling it fixed, and every no-mistakes run) stay on `agent-browser`, headless and out of my way.
