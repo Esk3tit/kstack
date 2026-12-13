@@ -18,6 +18,7 @@ Every PR needs **Standards** and **Spec** (`/code-review`'s axes) and **Codex** 
 - **Triage.** Every finding, whichever pass raised it, goes through [TRIAGE.md](TRIAGE.md) before it is fixed or rejected.
 - **A finding that would undo** a change another pass's finding made in this run is logged `rejected`, plus an `open` row putting both findings to the user as one question.
 - **Open questions.** Each `open` row the user has not answered goes into its PR's open questions as it is logged, and any one missing there goes in before each `log.sh --check` of the PR and at any hand-back.
+- **Hand-backs.** Before any hand-back, step 7's or an earlier stop's, unwatch each PR this run watches (`unwatch_pull_request`) and delete its pending timers (`delete_scheduled_task`).
 - **Prototype questions.** A taste finding from Standards, Spec or Fable that departs from the spec's agreed prototype goes to the user as a question showing both pictures, the prototype as built and the proposal: one standalone gallery per question, under its own `--marker` (`no-mistakes-frontend` step 8), posted once on the PR. The prototype stays built until they choose.
 
 ## 1. Cross-family review to convergence
@@ -30,7 +31,7 @@ Done when every branch has Codex clean on its head and that head on the remote; 
 
 ## 2. Open the PRs
 
-Open one PR per repo against `<base>`, ready for review (review bots can skip drafts), with the `/pr` template, marked as closing the spec and tickets it finishes, its "Behavior changes vs master" section filled from the log's accepted rows with a `prod_delta` other than `none`. A branch that already has a PR keeps it, with its body updated the same way, and a draft opened under step 1 is marked ready. Then, in each repo, write its PR's facts block (`python3 ~/.claude/skills/recap-pr/facts.py <pr>`; a failure is retried in step 7) and post each pending prototype question's gallery.
+Open one PR per repo against `<base>`, ready for review (review bots can skip drafts), with the `/pr` template (in T3, `pull_request_create`, which links it; a PR opened elsewhere is linked with `link_pull_request`), marked as closing the spec and tickets it finishes, its "Behavior changes vs master" section filled from the log's accepted rows with a `prod_delta` other than `none`. A branch that already has a PR keeps it, with its body updated the same way, and a draft opened under step 1 is marked ready. Then, in each repo, write its PR's facts block (`python3 ~/.claude/skills/recap-pr/facts.py <pr>`; a failure is retried in step 7) and post each pending prototype question's gallery.
 
 Done when every repo with commits on the branch has an open PR carrying its facts block (or a `facts.py` failure left for step 7) and any pending prototype gallery.
 

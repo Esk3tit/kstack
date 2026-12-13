@@ -1,7 +1,9 @@
 # kstack — khai's agent setup
 
 A snapshot of my **Claude Code / Codex** setup, plus the portable, user-authored config so it can be
-recreated on any machine. I'm migrating toward a leaner, **Codex-centric** workflow and moving **off
+recreated on any machine. I run both agents mainly inside **T3 Code**, which gives them its own tools
+for delegation, PRs, CI, the browser and timers; `CLAUDE.md`'s **Inside T3 Code** section says how
+these files defer to it, and the Codex plugin and `codex/bin/` wrappers serve sessions outside T3. I'm migrating toward a leaner, **Codex-centric** workflow and moving **off
 Superpowers and most plugins** — this repo captures what's mine (instructions, skills, commands) and
 documents what's third-party (so I know what I'm dropping vs. keeping).
 
@@ -63,20 +65,21 @@ nothing to lose and needs no prompt.
   ```bash
   ln -s ~/.claude/CLAUDE.md ~/.codex/AGENTS.md
   ```
-- This repo's `CLAUDE.md` is the **source of truth**. `~/.claude/CLAUDE.md` is a **copy** that may carry
-  machine-local additions that stay out of the repo (e.g. pointers to private local guidance). Make
-  shared changes here, then sync them per
+- This repo's `CLAUDE.md` is the **source of truth**. `~/.claude/CLAUDE.md` is a symlink to it in the
+  main checkout (`~/code/kstack`), so a merged change applies once that checkout pulls; a machine that
+  keeps a copy instead syncs it per
   [Syncing kstack onto a local install](#syncing-kstack-onto-a-local-install--the-human-decides-what-is-lost).
-- Contents (12 sections): **Writing to me** (plain English for a reader who hasn't seen the code),
+- Contents (13 sections): **Writing to me** (plain English for a reader who hasn't seen the code),
   **Acting on your own** (reversible steps without asking; production changes, money and taste calls
   come to me), **Technical decisions** (quality over dev-cost), **Operational work**
   (simplest direct path; no machinery until it's justified), **Bug fixes** (reproduce E2E first),
   **Decision log** (hands-off work logs each decision and user-visible change for `/recap-pr`),
   **Quality bar** (fix what's broken, even if it's not yours; pixel-perfection), **Auto-generated
   files** (never hand-edit; fix the generator), **Code comments** (sparse by default, no plan/ticket
-  refs), **Picking the right models** (per-model cost/intelligence/taste table + routing), **Large
-  subagent fan-outs** (explain tradeoffs and get approval before swarming), **Browser automation**
-  (`agent-browser`: open → `snapshot -i` → act on `@eN` refs → re-snapshot).
+  refs), **Inside T3 Code** (how to tell, and T3's instructions decide how while these decide what),
+  **Picking the right models** (per-model cost/intelligence/taste table + routing, inside and outside
+  T3), **Large subagent fan-outs** (explain tradeoffs and get approval before swarming), **Browser
+  automation** (`agent-browser` for the agent's own checks; T3's browser for browser work I ask for).
 
 ## 2. Custom slash commands (`commands/`)
 
