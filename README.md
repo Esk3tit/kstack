@@ -83,7 +83,7 @@ nothing to lose and needs no prompt.
 
 ## 2. Custom slash commands (`commands/`)
 
-All user-authored, and the same files serve Claude Code and Codex. Reviews come from the other model family: from Claude Code, `/codexloop` drives Codex through the openai-codex plugin; from Codex, it calls Claude Opus 5.5 through `claude -p`.
+All user-authored, and the same files serve Claude Code and Codex. Reviews come from the other model family: inside T3, `/codexloop` delegates each round to that family's model; outside T3, from Claude Code it drives Codex through the openai-codex plugin, and from Codex it calls Claude Opus 5.5 through `claude -p`.
 
 | Command | Purpose |
 |---------|---------|
@@ -227,7 +227,7 @@ Documented so I know what each provides when deciding keep/drop. Reinstall from 
 |-------|--------------|-------|
 | `gh-axi` | GitHub via the `gh-axi` CLI (issues, PRs, runs, releases, raw API). | keep — commands lean on it |
 | `lavish` | Rich reviewable HTML artifacts via `lavish-axi` CLI (annotate + send feedback). | keep |
-| `agent-browser` | Discovery stub from [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser/tree/main/skills/agent-browser); points agents at `agent-browser skills get core`. The only browser driver. | keep — required by no-mistakes |
+| `agent-browser` | Discovery stub from [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser/tree/main/skills/agent-browser); points agents at `agent-browser skills get core`. The driver for agents' own checks; inside T3, browser work I ask for uses T3's browser. | keep — required by no-mistakes |
 | `browser-use` | Browser-Use SDK / library reference. | optional |
 | `excalidraw-diagram-generator` | Excalidraw diagrams from NL. | optional |
 | `find-skills` | Discover/install agent skills. | optional |

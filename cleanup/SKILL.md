@@ -30,7 +30,7 @@ Done when every selected process/resource is gone or listed with its reason for 
 
 ## Retire worktrees
 
-Read `git worktree list --porcelain`, then check each selected checkout's current status, head, branch, live process references, and app/thread binding (inside T3, `t3_worktree_list` and `t3_worktree_status`). A `delegate_task` child's worktree stays after the child finishes, so it is this session's to retire. Confirm the work is finished. An ancestor of a freshly checked base is evidence of retained commits; a squash merge needs its own merge-state check.
+Read `git worktree list --porcelain`, then check each selected checkout's current status, head, branch, live process references, and app/thread binding. Inside T3, an `isolation:"worktree"` child's checkout outlives the child and is this session's to retire: `t3_thread_read` on the child gives its worktree path and live state, and `t3_thread_list` with subagents included shows any other thread bound to that path; a checkout whose binding stays unclear is kept. Confirm the work is finished. An ancestor of a freshly checked base is evidence of retained commits; a squash merge needs its own merge-state check.
 
 Check installed skill and command links too. A checkout serving live entrypoints stays until those links are repointed and verified.
 

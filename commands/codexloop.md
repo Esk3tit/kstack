@@ -25,10 +25,10 @@ Use the printed path as `R` for the whole round. Shell variables do not survive 
 ### Inside T3 Code: a delegated review
 
 - **Reviewer:** a new `delegate_task` each round: `role:"review"`, `isolation:"shared"`, `target` the other family's model as CLAUDE.md pins it (GPT-6.3 Astra at high reasoning from Claude; `claude-opus-5-5` from Codex). There is no ready check: a target T3 rejects is `STATUS=FAIL ERROR="reviewer unavailable: <its message>"`. Rounds run one at a time.
-- **Brief**, the child's whole context: the repo path and head SHA; the round's diff command (whole PR: `git diff <merge-base>`, plus the untracked files to read unless the scope is `branch`; fixes: `git diff <last reviewed head> HEAD`; working tree: `git diff HEAD`); step 2b's focus text with the round's lines from **Round scope**; the JSON contract above; and "Review only; change nothing in the repo. Write your review to `<R>/review.json` as `{"result": {...}}` whose `findings` is an array, empty when there are none, then end with that path."
-- **Dispatch:** before the call, note HEAD and `git status --porcelain`; put the task id in the dispatch row's evidence (`head <sha>, <scope>, task <id>`). Set the round's limit as a one-time `schedule_task` bound to this thread, 30 minutes out, naming the task id, then end the turn.
-- **On completion:** a task that did not complete, or a HEAD or `git status --porcelain` that changed, is a failed review (`STATUS=FAIL ERROR="review failed: <reason>"`); otherwise step 2c parses `<R>`. Delete the round's timer.
-- **At the limit:** a timer naming a task other than the round's latest is stale and changes nothing. Otherwise `task_cancel` the task: one it reports completed is handled as on completion; any other is logged dropped (**Round rows**).
+- **Brief**, the child's whole context: the repo path and head SHA; the round's diff command (whole PR under `auto`: `git diff <merge-base>`; `--scope branch`: `git diff <merge-base> HEAD`; fixes: `git diff <last reviewed head> HEAD`; working tree: `git diff HEAD`), plus, under `auto` and working tree, the untracked files to read (`git ls-files --others --exclude-standard`); step 2b's focus text with the round's lines from **Round scope**; the JSON contract above; and "Review only; change nothing in the repo. Write your review to `<R>/review.json` as `{"result": {...}}` whose `findings` is an array, empty when there are none, then end with that path."
+- **Dispatch:** before the call, save the checkout's fingerprint: `{ git rev-parse HEAD; git diff HEAD --binary; git ls-files -o --exclude-standard -z | xargs -0 shasum; } | shasum > <R>/before`. Once `delegate_task` returns, log the round's one dispatch row with the task id in its evidence (`head <sha>, <scope>, task <id>`), set the round's limit as a one-time `schedule_task` bound to this thread, 30 minutes out, naming the task id, and end the turn.
+- **On completion:** a task that did not complete, or a fingerprint that differs from `<R>/before`, is a failed review (`STATUS=FAIL ERROR="review failed: <reason>"`), with the files left as they are for inspection; otherwise step 2c parses `<R>`. Delete the round's timer.
+- **At the limit:** act only for the round's latest task while that round has neither a round row nor a dropped row; otherwise the timer changes nothing. Then `task_cancel` the task: one it reports completed is handled as on completion; any other is logged dropped (**Round rows**).
 
 ### In Claude Code: Codex, through the openai-codex plugin
 
@@ -133,7 +133,7 @@ Done when the round has started or the run has exited `PAUSED`.
    git fetch origin <base> --quiet
    ```
 
-   Confirm `~/.claude/skills/recap-pr/log.sh --rounds` exits 0 (on exit 1, settle the round it names, **Round rows**) and take this round's number from its `next round`. Under `--until-converged`, pick this iteration's round scope, which may end the loop, and run the **Design pause** check (Round scope). Then log the round's dispatch row (**Round rows**).
+   Confirm `~/.claude/skills/recap-pr/log.sh --rounds` exits 0 (on exit 1, settle the round it names, **Round rows**) and take this round's number from its `next round`. Under `--until-converged`, pick this iteration's round scope, which may end the loop, and run the **Design pause** check (Round scope). Then log the round's dispatch row (**Round rows**); inside T3, log it once `delegate_task` returns the task id (**Inside T3 Code**).
 
    **b. Run the review call** from the Reviewer section with this focus text, plus, under `--until-converged`, the round's scope and focus lines from **Round scope**:
    ```bash
