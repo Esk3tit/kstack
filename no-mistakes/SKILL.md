@@ -231,11 +231,13 @@ be trusted.
   proves round-trip cases at the **DB layer**. **PASS states the route + scope:** which flow ran, the
   app(s)/persona, the target (localhost or preview namespace + API host + DB branch), and what is NOT
   covered (the other stack if single-stack, the other frontend, role matrix, full async chains; and —
-  if it occurred — the `propelauth` `preview-auth` UI gap).
+  if it occurred — the `propelauth` `preview-auth` UI gap). A case the caller names as required (pr-loop's
+  wide merge names its journeys) that stays unverified, the `preview-auth` gap included, makes the run
+  `BLOCKED reason=required-case-unverified`, in this status and the posted `overall`, unless a failure makes it FAIL.
 - `NOMISTAKES_STATUS=FAIL` — one+ behaviors broken. In a fullstack run this **includes a UI action whose
   write did not persist correctly to the preview DB** (the round-trip mismatch is a first-class FAIL). Each
   FAIL lists suspected cause + evidence.
-- `NOMISTAKES_STATUS=BLOCKED reason=<needs-config|unclear-scope|needs-setup|missing-sibling-skill|porter-auth|frontend-undetected|preview-unreachable|neon-branch-unresolved|out-of-scope-target|unclear-intent|preview-auth|app-not-up|no-creds|indeterminate>`
+- `NOMISTAKES_STATUS=BLOCKED reason=<needs-config|unclear-scope|needs-setup|missing-sibling-skill|porter-auth|frontend-undetected|preview-unreachable|neon-branch-unresolved|out-of-scope-target|unclear-intent|preview-auth|app-not-up|no-creds|required-case-unverified|indeterminate>`
   — couldn't route, run, or trust the run; state what's needed. (`needs-config` = no/invalid
   `.no-mistakes.json` resolved; see `no-mistakes/config/README.md` + `no-mistakes/config/examples/*`.)
 
