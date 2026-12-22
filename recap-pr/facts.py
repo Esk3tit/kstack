@@ -123,7 +123,7 @@ def finished_or_state(item):
 
 
 def read_checks(slug, head):
-    """Every CI result on the head as (kind, name, result): a conclusion once finished, else the state it is in."""
+    """Every CI result on the head as (kind, name, result), sorted by name: a conclusion once finished, else its state."""
     rows = []
     for item in api_items(f"repos/{slug}/commits/{head}/check-runs?per_page=100", "check_runs"):
         rows.append(("check", item["name"], finished_or_state(item)))
@@ -131,7 +131,7 @@ def read_checks(slug, head):
         rows.append(("workflow", item["name"], finished_or_state(item)))
     for item in api_items(f"repos/{slug}/commits/{head}/status?per_page=100", "statuses"):
         rows.append(("status", item["context"], item["state"]))
-    return rows
+    return sorted(rows, key=lambda row: (row[1], row[0], row[2]))
 
 
 IN_FLIGHT = {"queued", "in_progress", "waiting", "requested", "pending"}
@@ -142,15 +142,16 @@ def verdict(rows):
     """green, pending or red; a status passes only with success, and any result not named here is red."""
     red = pending = False
     for kind, _, result in rows:
-        if result == "pending" if kind == "status" else result in IN_FLIGHT:
+        waiting, passing = ({"pending"}, {"success"}) if kind == "status" else (IN_FLIGHT, PASSING)
+        if result in waiting:
             pending = True
-        elif result != "success" if kind == "status" else result not in PASSING:
+        elif result not in passing:
             red = True
     return "red" if red else "pending" if pending else "green"
 
 
 def checks_section(slug, head):
-    rows = sorted(read_checks(slug, head), key=lambda row: (row[1], row[0], row[2]))
+    rows = read_checks(slug, head)
     if not rows:
         return ["**Checks:** none reported on this head."]
     tally = {}
@@ -401,7 +402,7 @@ def checks_mode(pr, head):
     if not re.fullmatch(r"[0-9a-f]{40}", head) or head != view["headRefOid"]:
         fail(f"{head} is not the PR's live head {view['headRefOid']}: pass the full 40-character SHA of the current head")
     slug = "/".join(view["url"].split("/")[3:5])
-    rows = sorted(read_checks(slug, head), key=lambda row: (row[1], row[0], row[2]))
+    rows = read_checks(slug, head)
     for row in rows:
         print("\t".join(re.sub(r"[\t\r\n]", " ", part) for part in row))
     result = verdict(rows)

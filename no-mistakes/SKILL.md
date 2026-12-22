@@ -195,8 +195,9 @@ Every post here goes the specialists' way (`$FE/SKILL.md` §8): print the comman
     "roundtrip": [{"name": "create record via UI persists to DB", "pass": true}]
   }
   ```
-  Write no PASS or FAIL: the poster shows FAIL when a layer or a round-trip case failed, else BLOCKED
-  when either layer did not pass or the results carry `status` and `reason`, else PASS, which needs both
+  Record each layer's status and each round-trip case; add the top-level `status` and `reason` only for a
+  run that ends BLOCKED. The poster derives the verdict: FAIL when a layer or a round-trip case failed, else
+  BLOCKED when either layer did not pass or the results carry `status`, else PASS, which needs both
   layers' tested commits. The header's verdict, with any reason, is the run's status line.
   It splices an idempotent header (`<!-- no-mistakes:start/end -->`) into **both** PR bodies — overall
   status + `(FE · BE · round-trip)`, each layer's tested commit and the intent, the preview namespace / API host / DB branch, a clickable

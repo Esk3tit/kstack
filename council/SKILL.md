@@ -1,6 +1,6 @@
 ---
 name: council
-description: Council of three models from three providers, read-only, in parallel. Use to settle a design question (codexloop's design pause, a repo's limit on fixes to one class of defect, or when the user says council) or to make a PR's risk call (one-way or two-way door) for pr-loop's step 8.
+description: Use to settle a design question (codexloop's design pause, a repo's limit on fixes to one class of defect, or when the user says council) or to make a PR's risk call (one-way or two-way door) for pr-loop's step 8.
 ---
 
 # Council
@@ -37,7 +37,7 @@ Done when every voice has answered or is `no answer`, and every claim in the ans
 
 ## Recording
 
-- **Decision log.** One row per council once its outcome is settled, by `~/.claude/skills/recap-pr/LEDGER.md`: `phase council`, `source council`, `asked yes` when the user called the council and `no` otherwise, the outcome as `decision`, each voice's position, or its door and blast radius, in a few words as `why`, evidence `head <sha>, rounds <n>`, and result `accepted`, or `open` for a decision left to the user. A risk call is `accepted` whether it says merge or ask: an ask's question lives in pr-loop step 8's question and hand-back, not in the PR's open questions.
+- **Decision log.** One row per council once its outcome is settled, by `~/.claude/skills/recap-pr/LEDGER.md`: `phase council`, `source council`, `asked` as LEDGER.md says (`yes` when the user or the ticket called the council), the outcome as `decision`, each voice's position, or its door and blast radius, in a few words as `why`, evidence `head <sha>, rounds <n>`, and result `accepted`, or `open` for a decision left to the user. A risk call is `accepted` whether it says merge or ask: an ask's question lives in pr-loop step 8's question and hand-back, not in the PR's open questions.
 - **PR description.** Each council adds a table under a `## Council` heading between `<!-- council:start -->` and `<!-- council:end -->`, newest last, editing the body as `/pr`'s **Editing the body** says, so a bot writing back an older copy doesn't drop the table unseen; `log.sh` leaves that block out of the body hash, so adding a table never stales Spec's read. Write `no answer` for a voice that gave none; every cell comes from an answer. A council held before the PR exists goes into the body when the PR opens.
 
 ```markdown

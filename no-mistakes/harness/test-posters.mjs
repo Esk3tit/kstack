@@ -366,16 +366,19 @@ test('an unknown marker is fine when --run-dir names the run', () => {
   assert.match(r.stdout, /pr_post=no-pr/);
 });
 
+function fullstackSummary(home, work, name, results) {
+  const dir = join(home, `fs-${name}`);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'results.json'), JSON.stringify(results));
+  const r = node(POSTERS.fullstack, ['--results', join(dir, 'results.json')], { home, cwd: work });
+  assert.equal(r.status, 0, r.stderr);
+  return readFileSync(join(dir, 'summary.md'), 'utf8');
+}
+
 test('the fullstack header names each layer\'s tested commit and the intent', () => {
   const { home, work } = sandbox();
-  const render = (fe, be, intent) => {
-    const dir = join(home, `r-${fe}-${be}-${intent.replace(/\W/g, '')}`);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'results.json'), JSON.stringify({ intent, frontend: { repo: 'acme/web', revision: fe, status: 'PASS' }, backend: { repo: REPO, revision: be, status: 'PASS' } }));
-    const r = node(POSTERS.fullstack, ['--results', join(dir, 'results.json')], { home, cwd: work });
-    assert.equal(r.status, 0, r.stderr);
-    return readFileSync(join(dir, 'summary.md'), 'utf8');
-  };
+  const render = (fe, be, intent) => fullstackSummary(home, work, `${fe}-${be}-${intent.replace(/\W/g, '')}`,
+    { intent, frontend: { repo: 'acme/web', revision: fe, status: 'PASS' }, backend: { repo: REPO, revision: be, status: 'PASS' } });
   const base = render('aaa1111', 'bbb2222', 'wide merge');
   assert.match(base, /\*\*Verified at:\*\* FE `aaa1111` · BE `bbb2222`  ·  \*\*Intent:\*\* wide merge/);
   assert.notEqual(render('ccc3333', 'bbb2222', 'wide merge'), base);
@@ -385,14 +388,7 @@ test('the fullstack header names each layer\'s tested commit and the intent', ()
 
 test('the fullstack verdict comes from its layers and cases, never a declared one', () => {
   const { home, work } = sandbox();
-  const header = (name, results) => {
-    const dir = join(home, `v-${name}`);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'results.json'), JSON.stringify(results));
-    const r = node(POSTERS.fullstack, ['--results', join(dir, 'results.json')], { home, cwd: work });
-    assert.equal(r.status, 0, r.stderr);
-    return readFileSync(join(dir, 'summary.md'), 'utf8');
-  };
+  const header = (name, results) => fullstackSummary(home, work, name, results);
   const verdict = (name, results) => header(name, results).match(/### no-mistakes: (\S+ \S+)/)[1];
   const pass = { status: 'PASS', revision: 'abc1234' };
   const blocked = { status: 'BLOCKED', reason: 'indeterminate' };
