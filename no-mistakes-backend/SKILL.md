@@ -266,7 +266,7 @@ Collect the run's evidence into `~/.no-mistakes-backend/$RUN/` and build `result
 
 ```json
 {
-  "revision": "<sha + dirty state>",
+  "revision": "<the tested commit SHA alone; after it, a note only for uncommitted changes>",
   "dbTarget": "<adapter + platform + concrete target: sql branch name/id | convex deployment | firestore project/emulator> + localhost|preview",
   "intentSource": "<who supplied the checklist>",
   "cases": [

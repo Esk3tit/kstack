@@ -236,7 +236,7 @@ Screenshots and clips are already in `~/.no-mistakes/$RUN/`. Build `results.json
 
 ```json
 {
-  "revision": "<tested sha + dirty state>",
+  "revision": "<the tested commit SHA alone; after it, a note only for uncommitted changes>",
   "intentSource": "<who supplied the checklist>",
   "previewUrl": "<preview frontend URL>",
   "gaps": ["role matrix: only the tprm_editor persona (needs-persona)"],
