@@ -246,7 +246,7 @@ be trusted.
 - `NOMISTAKES_STATUS=FAIL` — one+ behaviors broken. In a fullstack run this **includes a UI action whose
   write did not persist correctly to the preview DB** (the round-trip mismatch is a first-class FAIL). Each
   FAIL lists suspected cause + evidence.
-- `NOMISTAKES_STATUS=BLOCKED reason=<needs-config|unclear-scope|needs-setup|missing-sibling-skill|porter-auth|frontend-undetected|preview-unreachable|neon-branch-unresolved|out-of-scope-target|revision-mismatch|migration-mismatch|unclear-intent|preview-auth|app-not-up|no-creds|required-case-unverified|indeterminate>`
+- `NOMISTAKES_STATUS=BLOCKED reason=<needs-config|unclear-scope|needs-setup|missing-sibling-skill|porter-auth|frontend-undetected|preview-unreachable|neon-branch-unresolved|out-of-scope-target|revision-mismatch|migration-mismatch|unclear-intent|preview-auth|login-failed|app-not-up|no-creds|db-unreachable|required-case-unverified|indeterminate>`
   — couldn't route, run, or trust the run; state what's needed. (`needs-config` = no/invalid
   `.no-mistakes.json` resolved; see `no-mistakes/config/README.md` + `no-mistakes/config/examples/*`.)
 
