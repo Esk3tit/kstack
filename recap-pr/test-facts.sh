@@ -283,6 +283,9 @@ check "--evidence: a FAIL block with loosely spaced markers fails rather than va
 ### no-mistakes-backend: ❌ FAIL
 <!--  no-mistakes-backend:end  -->")" "1 "
 check "--evidence: a second heading pasted onto the end of a full-stack PASS heading fails" "$(evidence_of "$(fs "✅ PASS ### no-mistakes-backend: ❌ FAIL" "$head" "$other")" "$other")" "1 "
+check "--evidence: a verdict pasted as plain text onto a full-stack PASS heading fails" "$(evidence_of "$(fs "✅ PASS no-mistakes-backend: ❌ FAIL" "$head" "$other")" "$other")" "1 "
+check "--evidence: a PASS block that shows a failed mark fails" "$(evidence_of "$(nm no-mistakes-frontend "✅ PASS" "**Verified at:** \`$head\`  ·  **Intent:** wide merge
+| sign-in | ❌ |")")" "1 "
 check "--evidence: a block it cannot read fails" "$(evidence_of "$(nm no-mistakes-frontend "PASSED" "")")" "1 "
 check "--evidence: a head the PR moved off fails" "$(evidence_of "$(fe "$head")" | cut -c1; printf '%s\n' "$other" > "$FAKE/head"; evidence_of "$(fe "$head")" | cut -c1; printf '%s\n' "$head" > "$FAKE/head")" "0
 1"

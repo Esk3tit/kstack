@@ -433,8 +433,9 @@ def read_verdicts(body):
     for m in found:
         marker, lines = m.group(1), m.group(2).strip("\n").split("\n")
         heading = re.match(rf"### {re.escape(marker)}: \S+ (PASS|FAIL|BLOCKED)\b", lines[0])
-        if not heading or marker in blocks or len(re.findall(r"#+\s*no-mistakes[a-z0-9-]*\s*:", m.group(2))) != 1:
-            fail(f"cannot read the {marker} block in the description, or it appears twice: the run stops here and a person repairs the description (rerunning /no-mistakes first can overwrite a FAIL)")
+        one_verdict = len(re.findall(r"no-mistakes[a-z0-9-]*\s*:", m.group(2))) == 1 and ("❌" not in m.group(2) or heading and heading.group(1) == "FAIL")
+        if not heading or marker in blocks or not one_verdict:
+            fail(f"cannot read the {marker} block in the description: it appears twice or holds more than one verdict: the run stops here and a person repairs the description (rerunning /no-mistakes first can overwrite a FAIL)")
         verified = WIDE_SOURCES[marker].fullmatch(lines[1].strip()) if marker in WIDE_SOURCES and len(lines) > 1 else None
         blocks[marker] = (heading.group(1), verified.groups()[:-1] if verified else (), verified.group(verified.lastindex).strip() if verified else "")
     return blocks
