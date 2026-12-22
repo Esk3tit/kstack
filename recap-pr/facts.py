@@ -30,11 +30,12 @@ without a warning. --dry-run prints the block and writes nothing.
 the facts stays clean; a full write ends with one, so its record describes the description it left.
 
 --checks reads the check runs (the newest attempt per check suite and name), workflow runs and commit
-statuses on <head>, which must be the PR's live head as a full 40-character SHA, and prints one
-`<kind>\t<name>\t<result>` line each, then a last `verdict: green|red|pending`. It exits 0 for green
-(every result success, neutral or skipped; a commit status only success), 3 for red (any other finished
-result, including cancelled), 4 for pending (nothing red, something unfinished or waiting for approval),
-and 1 for an error, including any failed read. It fetches, runs and writes nothing else.
+statuses on <head>, which must be the PR's live head as a full 40-character SHA, leaving out a cancelled
+run once a later run of its workflow covers what it left unfinished. It prints one `<kind>\t<name>\t<result>` line each, then
+a last `verdict: green|red|pending`. It exits 0 for green (every result success, neutral or skipped; a
+commit status only success), 3 for red (any other finished result, including cancelled), 4 for pending
+(nothing red, something unfinished or waiting for approval), and 1 for an error, including any failed
+read. It fetches, runs and writes nothing else.
 """
 
 import datetime
@@ -123,6 +124,20 @@ def finished_or_state(item):
     return (item["conclusion"] or "completed") if item["status"] == "completed" else item["status"]
 
 
+def was_replaced(run, runs, checks):
+    """Whether a later-started run of a cancelled run's workflow is still going, or ran every check it left unfinished."""
+    left = {name for name, result in checks.get(run["check_suite_id"], {}).items() if result not in PASSING}
+    if run["conclusion"] != "cancelled" or not left:
+        return False
+    for later in runs:
+        if later["path"] != run["path"] or later["run_started_at"] <= run["run_started_at"]:
+            continue
+        ran = {name for name, result in checks.get(later["check_suite_id"], {}).items() if result not in ("cancelled", "skipped")}
+        if later["status"] != "completed" or left <= ran:
+            return True
+    return False
+
+
 def read_checks(slug, head):
     """Every CI result on the head as (kind, name, result), sorted by name: a conclusion once finished, else its state."""
     rows = []
@@ -132,10 +147,15 @@ def read_checks(slug, head):
         key = ((item.get("check_suite") or {}).get("id"), item["name"])
         if key not in newest or item["id"] > newest[key]["id"]:
             newest[key] = item
-    for item in newest.values():
-        rows.append(("check", item["name"], finished_or_state(item)))
-    for item in api_items(f"repos/{slug}/actions/runs?head_sha={head}&per_page=100", "workflow_runs"):
-        rows.append(("workflow", item.get("name") or item.get("path") or "unnamed workflow", finished_or_state(item)))
+    checks = {}
+    for (suite, name), item in newest.items():
+        checks.setdefault(suite, {})[name] = finished_or_state(item)
+    runs = list(api_items(f"repos/{slug}/actions/runs?head_sha={head}&per_page=100", "workflow_runs"))
+    replaced = {run["check_suite_id"] for run in runs if was_replaced(run, runs, checks)}
+    rows += [("check", name, result) for suite, named in checks.items() if suite not in replaced for name, result in named.items()]
+    for item in runs:
+        if item["check_suite_id"] not in replaced:
+            rows.append(("workflow", item.get("name") or item.get("path") or "unnamed workflow", finished_or_state(item)))
     for item in api_items(f"repos/{slug}/commits/{head}/status?per_page=100", "statuses"):
         rows.append(("status", item["context"], item["state"]))
     return sorted(rows, key=lambda row: (row[1], row[0], row[2]))
