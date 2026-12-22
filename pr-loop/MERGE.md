@@ -22,12 +22,12 @@ Read both files with `git fetch origin +refs/heads/<base>:refs/remotes/origin/<b
 ## Steps
 
 1. **Call.** Take one `Merge-ready: yes` PR into the default branch and make its risk call on the final head (`~/.agents/skills/council/RISK.md`): **ask**, **merge contained** or **merge wide**. A PR that is stacked, or that needs a PR in another repo, is the user's to merge.
-2. **Ask.** Put one question the user can answer without opening the PR: its link, what changes in plain words, what would stay changed after a revert, and how that could be undone or survived. Approval stands in for the wide proof; go on to the gate.
+2. **Ask.** Put one question the user can answer without opening the PR: its link, what changes in plain words, a screenshot from SKILL.md step 5 when a user would see the change, what would stay changed after a revert, and how that could be undone or survived. Approval stands in for the wide proof; go on to the gate.
 3. **Gate.** Right before merging, read the PR live (`gh-axi`; T3's copy can be a minute old). It merges when all of these hold:
    - the head, the opt-in and the risk doc are the ones the call used, and the base has gained no commit touching this PR's files;
-   - no person is holding it: it is open, not a draft, with no changes requested and no unresolved thread;
+   - no person is holding it: it is open, not a draft, with no changes requested, no unresolved thread and no open review-body item ([COMMENTS.md](COMMENTS.md));
    - GitHub reads `mergeStateStatus: CLEAN`, and `python3 ~/.claude/skills/recap-pr/facts.py <pr> --checks <head>` and `~/.claude/skills/recap-pr/log.sh --check <head> <pr>` both pass. Check all three yourself: your token can bypass the required check, so GitHub may not stop you;
-   - for a wide merge, the PR description holds a `/no-mistakes` PASS on this head with the intent `wide merge`, covering each key journey at phone and desktop width. Run it now if it is missing.
+   - no `/no-mistakes` block in the PR description reads FAIL, and for a wide merge one holds a PASS on this head with the intent `wide merge`, covering each key journey at phone and desktop width. If that PASS is missing, run it, then read the whole gate again.
 
    A gate that fails on something you can fix goes back through SKILL.md from step 3, and the new head gets a new call.
 4. **Merge** by squash, pinned to that head: `pull_request_merge` with `expectedHeadSha` in T3, else `gh pr merge --squash --match-head-commit <sha>`. Leave `--admin` and GitHub's auto-merge alone. Confirm it merged, and log it.
