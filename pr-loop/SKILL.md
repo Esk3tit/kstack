@@ -102,7 +102,7 @@ Done when every block's `Merge` line is filled, every such PR in an opted-in rep
 
 ## When a PR merges
 
-When a PR merges, however you learn of it, follow [MERGED.md](MERGED.md); during step 8, MERGE.md says when.
+When a PR merges, however you learn of it, follow [MERGED.md](MERGED.md); during step 8, MERGE.md's step 6 says when.
 
 ## Waits, delegation and close-out
 

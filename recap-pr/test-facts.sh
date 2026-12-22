@@ -242,39 +242,6 @@ for source in checks workflows statuses; do
   check "--checks: a failing $source read fails rather than reading as empty" "$(verdict_of)" "1"
 done
 rm -f "$FAKE/gh_fail"
-cp "$FAKE/body" "$FAKE/body.evidence"
-other=$(printf 'b%.0s' $(seq 40))
-nm() { printf '<!-- %s:start -->\n### %s: %s\n%s\n<!-- %s:end -->\n' "$1" "$1" "$2" "$3" "$1"; }
-fe() { nm no-mistakes-frontend "✅ PASS" "**Verified at:** \`$1\`  ·  **Intent:** ${2:-wide merge}"; }
-fs() { nm no-mistakes "$1  (FE ✅ · BE ✅ · round-trip ✅)" "**Verified at:** FE \`$2\` · BE \`$3\`  ·  **Intent:** wide merge"; }
-evidence_of() {
-  printf 'Intro\n\n%s\n' "$1" > "$FAKE/body"; shift
-  local out code=0
-  out=$(python3 "$D/facts.py" 7 --evidence "$head" "$@" 2>/dev/null) || code=$?
-  echo "$code $(printf '%s\n' "$out" | tail -1 | cut -d: -f1-2)"
-}
-check "--evidence: no /no-mistakes block is no wide evidence" "$(evidence_of "")" "5 verdict: no wide evidence"
-check "--evidence: a frontend PASS at the head for a wide merge holds" "$(evidence_of "$(fe "$head")")" "0 verdict: wide evidence holds"
-check "--evidence: a frontend PASS noting uncommitted edits is no wide evidence" "$(evidence_of "$(fe "${head:0:7} + uncommitted local changes")")" "5 verdict: no wide evidence"
-check "--evidence: a frontend PASS for another intent is no wide evidence" "$(evidence_of "$(fe "$head" "PR description")")" "5 verdict: no wide evidence"
-check "--evidence: a full-stack header decides over a frontend PASS" "$(evidence_of "$(fe "$head")
-$(fs "⛔ BLOCKED" "?" "?")")" "5 verdict: no wide evidence"
-check "--evidence: a one-PR full-stack PASS needs only this PR's side at the head" "$(evidence_of "$(fs "✅ PASS" "$other" "${head:0:7}")")" "0 verdict: wide evidence holds"
-check "--evidence: a frontend FAIL at the head is no wide evidence" "$(evidence_of "$(nm no-mistakes-frontend "❌ FAIL" "**Verified at:** \`$head\`  ·  **Intent:** wide merge")")" "5 verdict: no wide evidence"
-check "--evidence: an older full-stack PASS with no Verified at line is no wide evidence" "$(evidence_of "$(nm no-mistakes "✅ PASS  (FE ✅ · BE ✅ · round-trip ✅)" "**Preview:** \`ns\`")")" "5 verdict: no wide evidence"
-check "--evidence: a passing report that quotes ❌, holds escaped marker text and a ticked box, beside prose naming a marker, holds" "$(evidence_of "The posters splice \`<!-- no-mistakes:start -->\` blocks.
-
-$(nm no-mistakes-frontend "✅ PASS" "**Verified at:** \`$head\`  ·  **Intent:** wide merge
-
-| Scenario | Result | Observed | Evidence |
-| --- | :---: | --- | --- |
-| bad OTP x &lt;!-- no-mistakes-frontend:end --> y | ✅ | ❌ Invalid code | — |
-
-**How to test**
-- [x] enter a wrong code → no-mistakes-frontend: shows an error")")" "0 verdict: wide evidence holds"
-check "--evidence: a head the PR moved off fails" "$(evidence_of "$(fe "$head")" | cut -c1; printf '%s\n' "$other" > "$FAKE/head"; evidence_of "$(fe "$head")" | cut -c1; printf '%s\n' "$head" > "$FAKE/head")" "0
-1"
-cp "$FAKE/body.evidence" "$FAKE/body"
 check "a failing read fails the facts block too" "$(echo statuses > "$FAKE/gh_fail"; python3 "$D/facts.py" 7 --dry-run >/dev/null 2>&1; echo $?; rm -f "$FAKE/gh_fail")" "1"
 check "a status passes only with success; a run waiting for approval is pending; the rest of the unlisted results are red" "$(PYTHONDONTWRITEBYTECODE=1 python3 - "$D/facts.py" <<'PY'
 import importlib.util, sys

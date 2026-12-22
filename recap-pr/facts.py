@@ -3,7 +3,6 @@
 
     facts.py <pr> [--dry-run | --record-only]
     facts.py <pr> --checks <head sha>
-    facts.py <pr> --evidence <head sha>
 
 Run it in the PR's checkout. The block holds the head's check runs, workflow runs and commit statuses
 with their results, the PRs a base merge brought in since the branch point, each section the repo declares in
@@ -36,12 +35,6 @@ statuses on <head>, which must be the PR's live head as a full 40-character SHA,
 (every result success, neutral or skipped; a commit status only success), 3 for red (any other finished
 result, including cancelled), 4 for pending (nothing red, something unfinished or waiting for approval),
 and 1 for an error, including any failed read. It fetches, runs and writes nothing else.
-
---evidence answers one question about the live description of the PR whose head is <head>: does the
-full-stack `/no-mistakes` block, or with none the `no-mistakes-frontend` block, read PASS with intent
-`wide merge`, one side's commit a bare SHA that <head> starts with? It exits 0 for yes, 5 for no, and 1
-when <head> is not the live head. It reads each block's first two lines as the posters wrote them, and
-writes nothing.
 """
 
 import datetime
@@ -411,34 +404,6 @@ def write(slug, pr, head, make_block, first=None):
     fail(f"the body kept changing or losing the facts block over {WRITE_ATTEMPTS} attempts; a bot is rewriting it, so rerun once it settles")
 
 
-WIDE_SOURCES = {
-    "no-mistakes": re.compile(r"\*\*Verified at:\*\* FE `([^`]*)` · BE `([^`]*)`  ·  \*\*Intent:\*\* wide merge"),
-    "no-mistakes-frontend": re.compile(r"\*\*Verified at:\*\* `([^`]*)`  ·  \*\*Intent:\*\* wide merge"),
-}
-
-
-def tested_at(commit, head):
-    return bool(re.fullmatch(r"[0-9a-f]{7,40}", commit)) and head.startswith(commit)
-
-
-def wide_evidence(body, head):
-    """True when the full-stack block, or else the frontend one, reads PASS for a wide merge at head."""
-    lines = [line.strip() for line in body.replace("\r", "").split("\n")]
-    for marker, verified in WIDE_SOURCES.items():
-        if f"<!-- {marker}:start -->" in lines:
-            at = lines.index(f"<!-- {marker}:start -->")
-            heading, line = (lines[at + 1:at + 3] + ["", ""])[:2]
-            found = verified.fullmatch(line)
-            return bool(re.match(rf"### {re.escape(marker)}: (?:\S+ )?PASS\b", heading) and found and any(tested_at(c, head) for c in found.groups()))
-    return False
-
-
-def evidence_mode(pr, head):
-    holds = wide_evidence(live_body(pr, head), head)
-    print("verdict: wide evidence holds" if holds else "verdict: no wide evidence")
-    sys.exit(0 if holds else 5)
-
-
 def repo_slug(view):
     return "/".join(view["url"].split("/")[3:5])
 
@@ -459,12 +424,10 @@ def checks_mode(pr, head):
 def main(argv):
     if len(argv) == 3 and argv[0].isdigit() and argv[1] == "--checks":
         return checks_mode(int(argv[0]), argv[2])
-    if len(argv) == 3 and argv[0].isdigit() and argv[1] == "--evidence":
-        return evidence_mode(int(argv[0]), argv[2])
     flags = {"--dry-run", "--record-only"}
     args = [a for a in argv if a not in flags]
     if len(args) != 1 or not args[0].isdigit() or len(flags & set(argv)) > 1:
-        fail("usage: facts.py <pr number> [--dry-run | --record-only | --checks <head sha> | --evidence <head sha>]")
+        fail("usage: facts.py <pr number> [--dry-run | --record-only | --checks <head sha>]")
     pr = int(args[0])
     view = pr_view(pr, "headRefOid,baseRefName,url")
     head, base = view["headRefOid"], view["baseRefName"]
