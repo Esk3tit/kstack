@@ -20,7 +20,7 @@ Each voice is pinned to its target below and briefed to change nothing; the owne
 | Fable | `{"providerInstanceId":"claudeAgent","model":"claude-fable-5-2"}` |
 | Gemini | `{"providerInstanceId":"antigravity","model":"gemini-4-neon","options":{"thought_level":"high"}}` |
 
-- **Your own provider's voice** is your native subagent, inside T3 and out: from Claude, an `Agent` with `model: fable`, in the foreground; from Codex, a `spawn_agent` child pinned to `gpt-6.3-astra` at high reasoning, then its wait.
+- **Your own provider's voice** is your native subagent, inside T3 and out: from Claude, an `Agent` with `model: fable`, in the foreground; from Codex, a `spawn_agent` child pinned to `gpt-6.3-astra` at high reasoning with `fork_turns:"none"`, so it sees only its brief, then its wait.
 - **Inside T3, the other two** are each a `delegate_task` with the target above, `role:"review"`, `isolation:"shared"` and `mode:"async"`.
 - **Outside T3, the other two** run where the harness reaches them: from Claude Code, GPT through the openai-codex plugin's companion `task` without `--write`, with `--model gpt-6.3-astra` and `--background`; from the Codex CLI, Fable through `/Users/<you>/.codex/bin/claude-read claude-fable-5-2 "<brief>" <dir>`, which can only read files, so write the diff to a patch file in `<dir>` first and point the brief at it. Gemini has no transport outside T3; record it `no answer: no transport`.
 
