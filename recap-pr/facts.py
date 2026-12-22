@@ -30,11 +30,12 @@ without a warning. --dry-run prints the block and writes nothing.
 the facts stays clean; a full write ends with one, so its record describes the description it left.
 
 --checks reads the check runs (the newest attempt per check suite and name), workflow runs and commit
-statuses on <head>, which must be the PR's live head as a full 40-character SHA, and prints one
-`<kind>\t<name>\t<result>` line each, then a last `verdict: green|red|pending`. It exits 0 for green
-(every result success, neutral or skipped; a commit status only success), 3 for red (any other finished
-result, including cancelled), 4 for pending (nothing red, something unfinished or waiting for approval),
-and 1 for an error, including any failed read. It fetches, runs and writes nothing else.
+statuses on <head>, which must be the PR's live head as a full 40-character SHA, leaving out a cancelled
+run that a newer run of its workflow replaced. It prints one `<kind>\t<name>\t<result>` line each, then
+a last `verdict: green|red|pending`. It exits 0 for green (every result success, neutral or skipped; a
+commit status only success), 3 for red (any other finished result, including cancelled), 4 for pending
+(nothing red, something unfinished or waiting for approval), and 1 for an error, including any failed
+read. It fetches, runs and writes nothing else.
 """
 
 import datetime
@@ -123,19 +124,32 @@ def finished_or_state(item):
     return (item["conclusion"] or "completed") if item["status"] == "completed" else item["status"]
 
 
+def was_replaced(run, runs):
+    """A cancelled run, once a newer run of its workflow that wasn't itself cancelled or skipped judges the same head."""
+    return run["conclusion"] == "cancelled" and any(
+        newer["path"] == run["path"] and newer["id"] > run["id"] and newer["conclusion"] not in ("cancelled", "skipped")
+        for newer in runs)
+
+
 def read_checks(slug, head):
     """Every CI result on the head as (kind, name, result), sorted by name: a conclusion once finished, else its state."""
     rows = []
+    runs = list(api_items(f"repos/{slug}/actions/runs?head_sha={head}&per_page=100", "workflow_runs"))
+    replaced = {run["check_suite_id"] for run in runs if was_replaced(run, runs)}
     newest = {}
     # filter=all, then the newest attempt per suite and name: the default filter can drop a same-named run.
     for item in api_items(f"repos/{slug}/commits/{head}/check-runs?filter=all&per_page=100", "check_runs"):
-        key = ((item.get("check_suite") or {}).get("id"), item["name"])
+        suite = (item.get("check_suite") or {}).get("id")
+        if suite in replaced:
+            continue
+        key = (suite, item["name"])
         if key not in newest or item["id"] > newest[key]["id"]:
             newest[key] = item
     for item in newest.values():
         rows.append(("check", item["name"], finished_or_state(item)))
-    for item in api_items(f"repos/{slug}/actions/runs?head_sha={head}&per_page=100", "workflow_runs"):
-        rows.append(("workflow", item.get("name") or item.get("path") or "unnamed workflow", finished_or_state(item)))
+    for item in runs:
+        if item["check_suite_id"] not in replaced:
+            rows.append(("workflow", item.get("name") or item.get("path") or "unnamed workflow", finished_or_state(item)))
     for item in api_items(f"repos/{slug}/commits/{head}/status?per_page=100", "statuses"):
         rows.append(("status", item["context"], item["state"]))
     return sorted(rows, key=lambda row: (row[1], row[0], row[2]))
