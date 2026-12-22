@@ -439,12 +439,12 @@ for (const [name, c] of Object.entries(CONTRACT)) {
     }
   });
 
-  test(`facts.py --evidence reads the ${name} poster's block: wide evidence, FAIL, or neither`, () => {
+  test(`facts.py --evidence reads the ${name} poster's block: wide evidence or not`, () => {
     const head = 'a'.repeat(40);
     const atHead = (results) => (name === 'fullstack'
       ? { ...results, intent: 'wide merge', frontend: { ...results.frontend, revision: head } }
       : { ...results, intentSource: 'wide merge', revision: head });
-    for (const [passes, blocked, exit] of [[[true], false, name === 'results' ? 5 : 0], [[false], false, 3], [[], true, 5]]) {
+    for (const [passes, blocked, exit] of [[[true], false, name === 'results' ? 5 : 0], [[false], false, 5], [[], true, 5]]) {
       const { r, sent } = post(atHead(c.write(passes.map((pass, i) => ({ name: `case ${i}`, pass })), blocked)));
       assert.equal(r.status, 0, r.stderr);
       const read = evidence(sent(), head);

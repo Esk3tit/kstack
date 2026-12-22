@@ -196,12 +196,10 @@ Every post here goes the specialists' way (`$FE/SKILL.md` §8): print the comman
     "roundtrip": [{"name": "create record via UI persists to DB", "pass": true}]
   }
   ```
-  Record each layer's status and each round-trip case with an observed result: `pass` true when it worked,
-  false for a confirmed product failure. A case with no such result (it could not run, or could not
-  finish, such as a lost database connection) stays out of the array and is named in the coverage report. Add the top-level
-  `status` and `reason` only for a run that ends BLOCKED. The poster derives the verdict: FAIL when a layer or a round-trip case failed, else
-  BLOCKED when either layer did not pass or the results carry `status`, else PASS, which needs both
-  layers' tested commits. Emit the header's verdict, with any reason, as the run's `NOMISTAKES_STATUS` line (§8).
+  Record each layer's status and each round-trip case you observed: `pass` true when it worked, false for
+  a confirmed product failure; a case that could not run or finish stays out and is named in the coverage
+  report. Add the top-level `status` and `reason` only for a run that ends BLOCKED. The poster derives the
+  verdict; emit it, with any reason, as the run's `NOMISTAKES_STATUS` line (§8).
   It splices an idempotent header (`<!-- no-mistakes:start/end -->`) into **both** PR bodies — overall
   status + `(FE · BE · round-trip)`, each layer's tested commit and the intent, the preview namespace / API host / DB branch, a clickable
   **Open the preview UI →** link (`preview.feUrl`, so a reviewer can open the running app without
@@ -240,11 +238,9 @@ Every post here goes the specialists' way (`$FE/SKILL.md` §8): print the comman
 - `NOMISTAKES_STATUS=PASS` — every verifiable case passed (for the **routed scope**); fullstack PASS
   proves round-trip cases at the **DB layer**. **PASS states the route + scope:** which flow ran, the
   app(s)/persona, the target (localhost or preview namespace + API host + DB branch), and what is NOT
-  covered (the other stack if single-stack, the other frontend, role matrix, full async chains). A case the caller names as required (pr-loop's
-  wide merge names its journeys) that stays unverified makes the run `BLOCKED reason=required-case-unverified`
-  (posted as the results' `status: "BLOCKED"`: a full-stack run's with its `reason`, a frontend run's with
-  the reason in `gaps`, a backend run's as its §7 says), unless a more specific reason, such as §4's
-  `preview-auth`, says why, or a failure makes it FAIL.
+  covered (the other stack if single-stack, the other frontend, role matrix, full async chains). A case the caller names as required that stays
+  unverified makes the run `BLOCKED reason=required-case-unverified`, unless a more specific reason says
+  why or a failure makes it FAIL.
 - `NOMISTAKES_STATUS=FAIL` — one+ behaviors broken. In a fullstack run this **includes a UI action whose
   write did not persist correctly to the preview DB** (the round-trip mismatch is a first-class FAIL). Each
   FAIL lists suspected cause + evidence.

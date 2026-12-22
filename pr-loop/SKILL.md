@@ -52,7 +52,7 @@ Record each final head, affected commands and collected/executed test results, r
 
 ## 5. Verify in the running app
 
-Run `python3 ~/.claude/skills/recap-pr/facts.py <pr> --evidence <head>` on each PR when this step opens, before deciding which runs to skip, and again on each PR a `/no-mistakes` run this loop starts (here, or for [WIDE.md](WIDE.md)'s wide evidence) will update, before it posts (any exit but 0, 3 or 5 stops the run with its error): a block it names FAIL (exit 3) is this step's finding, whoever ran it and whatever route posted it, and its failed cases are required cases in every later run that posts over it. Once its fix is on the head, run that route again (backend-only for a backend block), so the new verdict replaces it.
+A `/no-mistakes` block in a PR's description that reads FAIL is this step's finding, whoever posted it; once its fix is on the head, run that route again so the new verdict replaces it.
 
 When a diff changes what a user sees or does (components, routes, styles, copy, a UI-facing API), run `/no-mistakes` through a route that drives the browser (frontend or full-stack, never backend-only), with a case for the change on screen, and post its screenshots and recordings to the PR. Run it on the head steps 1–4 settle on, and again only on a later head whose new commits fix what it found or change what a user sees or does. A fix it causes goes back through step 3. A diff that changes nothing a user sees or does skips this; log the run-or-skip and why.
 
@@ -85,7 +85,7 @@ Open findings: <none | each one>
 CI on this head: <each check and its conclusion from the facts block, with test counts where the repo's facts give them; a check that passed on a re-run, with its cause or `cause unknown`: which>
 App evidence: <taken on <sha> | skipped: reason>
 Merge-ready: <yes | yes, after <sibling PR> merges | no: what blocks it>
-Merge: <merged <merge sha>, <contained | wide>: <what a revert restores> | merged <merge sha>, approved ask: <the lasting effect or floor path> | your call: one-way: <the lasting effect or floor path> | your call: <a gate blocker> | your call: repo not opted in | not ready>
+Merge: <merged <merge sha>: <the merge report MERGE.md sends> | your call: <why: one-way and its effect, a blocker, or not opted in> | not ready>
 ```
 
 Step 8 fills the `Merge` line, brings `CI on this head` up to its gate's last read when it read one, and `App evidence` up to a wide run it took; then hand back the blocks.
@@ -96,13 +96,13 @@ Done when `recap.html` exists beside the log, every PR body's "Behavior changes 
 
 ## 8. Merge by risk call
 
-Follow [MERGE.md](MERGE.md) for each PR whose block says `Merge-ready: yes` or `yes, after <sibling PR> merges`: it says which PRs take a risk call and which stay the user's.
+Follow [MERGE.md](MERGE.md) for each PR whose block says `Merge-ready: yes`: it says which PRs take a risk call and which stay the user's.
 
 Done when every block's `Merge` line is filled, every such PR in an opted-in repo is merged and reported or its question or blocker is with the user, and the blocks are handed back.
 
 ## When a PR merges
 
-During step 8, MERGE.md item 5 decides when MERGED.md runs, even when a watch reports the merge first. When step 8 merges a PR, the user says one merged, or a watch or live read shows it merged, follow [MERGED.md](MERGED.md): close what the PRs finished, report the deploy, retire the run's resources, and settle the thread.
+When a PR merges, however you learn of it, follow [MERGED.md](MERGED.md); during step 8, MERGE.md says when.
 
 ## Waits, delegation and close-out
 
