@@ -181,14 +181,15 @@ Every post here goes the specialists' way (`$FE/SKILL.md` §8): print the comman
   ```json
   {
     "overall": "PASS|FAIL|BLOCKED",
+    "intent": "<who supplied the checklist>",
     "preview": {"namespace": "...", "apiHost": "...", "dbBranch": "<preview branch>", "feUrl": "<preview frontend URL>"},
-    "frontend": {"name": "<frontend app>", "repo": "<owner>/<frontend>", "pr": 522, "status": "PASS", "detailUrl": "..."},
-    "backend":  {"name": "<backend app>", "repo": "<owner>/<backend>", "pr": 1980, "status": "PASS", "detailUrl": "..."},
+    "frontend": {"name": "<frontend app>", "repo": "<owner>/<frontend>", "pr": 522, "revision": "<commit tested, as its layer's results give it>", "status": "PASS", "detailUrl": "..."},
+    "backend":  {"name": "<backend app>", "repo": "<owner>/<backend>", "pr": 1980, "revision": "<commit tested, as its layer's results give it>", "status": "PASS", "detailUrl": "..."},
     "roundtrip": [{"name": "create record via UI persists to DB", "pass": true}]
   }
   ```
   It splices an idempotent header (`<!-- no-mistakes:start/end -->`) into **both** PR bodies — overall
-  status + `(FE · BE · round-trip)`, the preview namespace / API host / DB branch, a clickable
+  status + `(FE · BE · round-trip)`, each layer's tested commit and the intent, the preview namespace / API host / DB branch, a clickable
   **Open the preview UI →** link (`preview.feUrl`, so a reviewer can open the running app without
   re-running), a per-layer table,
   and the round-trip case list — so a reviewer on either PR sees the whole-stack verdict. Author body

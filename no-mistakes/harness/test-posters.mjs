@@ -365,6 +365,23 @@ test('an unknown marker is fine when --run-dir names the run', () => {
   assert.match(r.stdout, /pr_post=no-pr/);
 });
 
+test('the fullstack header names each layer\'s tested commit and the intent', () => {
+  const { home, work } = sandbox();
+  const render = (fe, be, intent) => {
+    const dir = join(home, `r-${fe}-${be}-${intent.replace(/\W/g, '')}`);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'results.json'), JSON.stringify({ overall: 'PASS', intent, frontend: { repo: 'acme/web', revision: fe }, backend: { repo: REPO, revision: be } }));
+    const r = node(POSTERS.fullstack, ['--results', join(dir, 'results.json')], { home, cwd: work });
+    assert.equal(r.status, 0, r.stderr);
+    return readFileSync(join(dir, 'summary.md'), 'utf8');
+  };
+  const base = render('aaa1111', 'bbb2222', 'wide merge');
+  assert.match(base, /\*\*Verified at:\*\* FE `aaa1111` · BE `bbb2222`  ·  \*\*Intent:\*\* wide merge/);
+  assert.notEqual(render('ccc3333', 'bbb2222', 'wide merge'), base);
+  assert.notEqual(render('aaa1111', 'ddd4444', 'wide merge'), base);
+  assert.notEqual(render('aaa1111', 'bbb2222', 'PR body'), base);
+});
+
 test('the fullstack poster reads its results from the frontend run', () => {
   const { home, work } = sandbox();
   fullstackRun(home);
