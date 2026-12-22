@@ -83,7 +83,7 @@ Open findings: <none | each one>
 CI on this head: <each check and its conclusion from the facts block, with test counts where the repo's facts give them; a check that passed on a re-run, with its cause or `cause unknown`: which>
 App evidence: <taken on <sha> | skipped: reason>
 Merge-ready: <yes | yes, after <sibling PR> merges | no: what blocks it>
-Merge: <merged <merge sha>: <the risk call's reason> | your call: <the risk call's reason> | your call: <a gate blocker> | your call: repo not opted in | not ready>
+Merge: <merged <merge sha>, <contained | wide>: <what a revert restores> | your call: one-way: <the lasting effect> | your call: <a gate blocker> | your call: repo not opted in | not ready>
 ```
 
 Step 8 fills the `Merge` line, and brings `CI on this head` up to its gate's last read when it read one; then hand back the blocks.
@@ -92,7 +92,7 @@ After a FAIL from step 3, `Merge-ready: no: <its ERROR>` comes first among the b
 
 Done when `recap.html` exists beside the log, every PR body's "Behavior changes vs master" section matches it, each PR's facts block was written on its final head or its failure handed back, and each PR's block is written with its check's output.
 
-## 8. Merge by risk
+## 8. Merge by risk call
 
 Follow [MERGE.md](MERGE.md) for each PR whose block says `Merge-ready: yes`: in a repo that opts in, make its final head's risk call by the council's risk mode, merge it when the call says merge, and ask the user when it says ask.
 
