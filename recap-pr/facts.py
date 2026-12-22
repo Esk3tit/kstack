@@ -290,7 +290,7 @@ def own_text(body):
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write(rest)
     try:
-        tables = "".join(m.group(0) for m in COUNCIL.finditer(rest))
+        tables = "".join(m.group(0) for m in COUNCIL.finditer(rest.replace("\r", "")))
         return run([str(Path(__file__).resolve().with_name("log.sh")), "--body-hash", f.name]).stdout.strip() + tables
     finally:
         os.unlink(f.name)

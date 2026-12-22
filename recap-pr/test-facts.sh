@@ -15,8 +15,8 @@ cat > "$HOME/bin/gh" <<'PY'
 #!/usr/bin/env python3
 import json, os, sys
 fake, a = os.environ["FAKE"], sys.argv[1:]
-read = lambda name: open(os.path.join(fake, name)).read()
-write = lambda name, text, mode="w": open(os.path.join(fake, name), mode).write(text)
+read = lambda name: open(os.path.join(fake, name), newline="").read()
+write = lambda name, text, mode="w": open(os.path.join(fake, name), mode, newline="").write(text)
 
 
 def countdown(name):
@@ -241,6 +241,9 @@ printf '## Summary\n\nDoes the thing.\n\n<!-- council:start -->\n| Voice | Tier 
 printf '## Summary\n\nDoes the thing.\n' > "$FAKE/stale"
 echo 1 > "$FAKE/clobbers"
 check "a stale copy that drops a council table is refused, not written back" "$(python3 "$D/facts.py" 7 2>&1 >/dev/null | grep -c "own text changed")" "1"
+printf '## Summary\r\n\r\nDoes the thing.\r\n\r\n<!-- council:start -->\r\n| Voice | Tier |\r\n<!-- council:end -->\r\n' > "$FAKE/body"
+echo 1 > "$FAKE/clobbers"
+check "and so is one whose description has Windows line endings" "$(python3 "$D/facts.py" 7 2>&1 >/dev/null | grep -c "own text changed")" "1"
 rm "$FAKE/clobbers"
 printf '## Summary\n\nNo block yet.\n' > "$FAKE/body"
 check "a record-only refresh needs a block to refresh" "$(python3 "$D/facts.py" 7 --record-only 2>&1 >/dev/null | grep -c '^facts.py: .*run facts.py <pr> first')" "1"
