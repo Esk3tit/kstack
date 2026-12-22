@@ -137,9 +137,9 @@ with `EMAIL` read from the frontend login profile's scope (`$FE/SKILL.md` §3).
 Frontend browser auth per the detected `auth` profile: a **bearer-env profile** (e.g. `moffitt`) —
 `$FE/harness/snippets.md` template **C** with the profile's `keyEnv`, point agent-browser at `feUrl`; a
 **login profile** (`propelauth` / `browser-login`) — template **A** at `feUrl`. **PropelAuth caveat:** a `propelauth` frontend may
-reject the preview ClusterIP origin; if the browser login fails, **fall back to API+DB-only** (the bearer
-needs no browser, so the DB round-trip still works) and mark the **UI portion** `reason=preview-auth`
-(a coverage gap, not a silent pass). **Never** echo/screenshot/persist a token, key, or secret value;
+reject the preview ClusterIP origin; if the browser login fails, **carry on API+DB-only** (the bearer
+needs no browser, so the backend cases still run), record the frontend layer `BLOCKED`, and end the run
+`BLOCKED reason=preview-auth`: a coverage gap is never a pass, and the backend's own block still posts. **Never** echo/screenshot/persist a token, key, or secret value;
 never replay the browser's cookies/refresh-token against the backend.
 
 **Derive cases** from both repos' diffs (explicit user checklist > PR bodies > inferred). Tag each:
@@ -186,7 +186,7 @@ Every post here goes the specialists' way (`$FE/SKILL.md` §8): print the comman
   `results.json`:
   ```json
   {
-    "overall": "PASS|FAIL|BLOCKED",
+    "status": "BLOCKED", "reason": "<§8 reason code; both only when the run ends BLOCKED>",
     "intent": "<who supplied the checklist>",
     "preview": {"namespace": "...", "apiHost": "...", "dbBranch": "<preview branch>", "feUrl": "<preview frontend URL>"},
     "frontend": {"name": "<frontend app>", "repo": "<owner>/<frontend>", "pr": 522, "revision": "<running commit its §4 revision gate saw>", "status": "PASS", "detailUrl": "..."},
@@ -194,10 +194,9 @@ Every post here goes the specialists' way (`$FE/SKILL.md` §8): print the comman
     "roundtrip": [{"name": "create record via UI persists to DB", "pass": true}]
   }
   ```
-  `overall` is the status line's verdict, its reason kept (`BLOCKED reason=required-case-unverified`). The
-  poster never shows a better one than its parts: a FAIL layer or failed round-trip case shows FAIL; a
-  backend that did not pass, a layer with no status or an unknown verdict shows BLOCKED. Only a frontend
-  BLOCKED by the `preview-auth` gap may sit under a PASS. A missing `overall` is PASS only when both pass.
+  Write no PASS or FAIL: the poster shows FAIL when a layer or a round-trip case failed, else BLOCKED
+  when either layer did not pass or the results carry `status` and `reason`, else PASS, which needs both
+  layers' tested commits. The header's verdict, with any reason, is the run's status line.
   It splices an idempotent header (`<!-- no-mistakes:start/end -->`) into **both** PR bodies — overall
   status + `(FE · BE · round-trip)`, each layer's tested commit and the intent, the preview namespace / API host / DB branch, a clickable
   **Open the preview UI →** link (`preview.feUrl`, so a reviewer can open the running app without
@@ -240,10 +239,9 @@ be trusted.
 - `NOMISTAKES_STATUS=PASS` — every verifiable case passed (for the **routed scope**); fullstack PASS
   proves round-trip cases at the **DB layer**. **PASS states the route + scope:** which flow ran, the
   app(s)/persona, the target (localhost or preview namespace + API host + DB branch), and what is NOT
-  covered (the other stack if single-stack, the other frontend, role matrix, full async chains; and —
-  if it occurred — the `propelauth` `preview-auth` UI gap). A case the caller names as required (pr-loop's
-  wide merge names its journeys) that stays unverified, the `preview-auth` gap included, makes the run
-  `BLOCKED reason=required-case-unverified`, in this status and the posted `overall`, unless a failure makes it FAIL.
+  covered (the other stack if single-stack, the other frontend, role matrix, full async chains). A case the caller names as required (pr-loop's
+  wide merge names its journeys) that stays unverified makes the run `BLOCKED reason=required-case-unverified`
+  (in a full-stack run, the results' `status` and `reason`), unless a failure makes it FAIL.
 - `NOMISTAKES_STATUS=FAIL` — one+ behaviors broken. In a fullstack run this **includes a UI action whose
   write did not persist correctly to the preview DB** (the round-trip mismatch is a first-class FAIL). Each
   FAIL lists suspected cause + evidence.

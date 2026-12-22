@@ -57,7 +57,7 @@ function backendRun(home) {
 function fullstackRun(home) {
   const dir = join(home, '.no-mistakes', RUN, 'fullstack');
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'results.json'), JSON.stringify({ overall: 'PASS', frontend: { repo: REPO, status: 'PASS' }, backend: { repo: 'acme/web', status: 'PASS' } }));
+  writeFileSync(join(dir, 'results.json'), JSON.stringify({ frontend: { repo: REPO, status: 'PASS', revision: 'aaa1111' }, backend: { repo: 'acme/web', status: 'PASS', revision: 'bbb2222' } }));
   return dir;
 }
 
@@ -339,7 +339,8 @@ const MALFORMED = {
   evidence: { root: '.no-mistakes', file: 'results.json', args: ['--pr', '25', '--repo', REPO],
     bad: [null, [], { cases: [null] }, { revision: 'abc1234', cases: [{ name: 'a', pass: false }], howToTest: [null] }] },
   results: { root: '.no-mistakes-backend', file: 'results.json', bad: [null, [], { cases: [null] }, { cases: 'x' }], args: ['--pr', '25', '--repo', REPO] },
-  fullstack: { root: '.no-mistakes', file: 'fullstack/results.json', bad: [null, [], { frontend: 'x' }, { roundtrip: [null] }, { roundtrip: {} }], args: [] },
+  fullstack: { root: '.no-mistakes', file: 'fullstack/results.json', bad: [null, [], { frontend: 'x' }, { roundtrip: [null] }, { roundtrip: {} }, { overall: 'PASS' }, { status: 'PASS' },
+    { status: 'BLOCKED' }, { roundtrip: [{ name: 'save', pass: 'false' }] }, { frontend: { status: 'PASS' }, backend: { status: 'PASS' } }], args: [] },
 };
 for (const [name, { root, file, bad, args }] of Object.entries(MALFORMED)) {
   test(`the ${name} poster refuses malformed results before printing`, () => {
@@ -370,7 +371,7 @@ test('the fullstack header names each layer\'s tested commit and the intent', ()
   const render = (fe, be, intent) => {
     const dir = join(home, `r-${fe}-${be}-${intent.replace(/\W/g, '')}`);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'results.json'), JSON.stringify({ overall: 'PASS', intent, frontend: { repo: 'acme/web', revision: fe, status: 'PASS' }, backend: { repo: REPO, revision: be, status: 'PASS' } }));
+    writeFileSync(join(dir, 'results.json'), JSON.stringify({ intent, frontend: { repo: 'acme/web', revision: fe, status: 'PASS' }, backend: { repo: REPO, revision: be, status: 'PASS' } }));
     const r = node(POSTERS.fullstack, ['--results', join(dir, 'results.json')], { home, cwd: work });
     assert.equal(r.status, 0, r.stderr);
     return readFileSync(join(dir, 'summary.md'), 'utf8');
@@ -382,30 +383,28 @@ test('the fullstack header names each layer\'s tested commit and the intent', ()
   assert.notEqual(render('aaa1111', 'bbb2222', 'PR body'), base);
 });
 
-test('a declared fullstack PASS never outranks a failed or missing part', () => {
+test('the fullstack verdict comes from its layers and cases, never a declared one', () => {
   const { home, work } = sandbox();
-  const verdict = (name, results) => {
+  const header = (name, results) => {
     const dir = join(home, `v-${name}`);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'results.json'), JSON.stringify(results));
     const r = node(POSTERS.fullstack, ['--results', join(dir, 'results.json')], { home, cwd: work });
     assert.equal(r.status, 0, r.stderr);
-    return readFileSync(join(dir, 'summary.md'), 'utf8').match(/### no-mistakes: (\S+ \S+)/)[1];
+    return readFileSync(join(dir, 'summary.md'), 'utf8');
   };
-  const pass = { status: 'PASS' };
-  const header = (name, results) => { verdict(name, results); return readFileSync(join(home, `v-${name}`, 'summary.md'), 'utf8'); };
-  assert.match(header('reason-shown', { overall: 'BLOCKED reason=required-case-unverified', frontend: pass, backend: pass }), /### no-mistakes: ⚠️ BLOCKED reason=required-case-unverified  \(FE/);
-  assert.equal(verdict('ok', { overall: 'PASS', frontend: pass, backend: pass, roundtrip: [{ name: 'save', pass: true }] }), '✅ PASS');
-  assert.equal(verdict('no-layers', { overall: 'PASS' }), '⚠️ BLOCKED');
-  assert.equal(verdict('failed-case', { overall: 'PASS', frontend: { status: 'BLOCKED' }, backend: pass, roundtrip: [{ name: 'save', pass: false }] }), '❌ FAIL');
-  assert.equal(verdict('failed-layer', { overall: 'BLOCKED', frontend: pass, backend: { status: 'FAIL' } }), '❌ FAIL');
-  assert.equal(verdict('required-gap', { overall: 'BLOCKED', frontend: pass, backend: pass }), '⚠️ BLOCKED');
-  assert.equal(verdict('auth-gap', { overall: 'PASS', frontend: { status: 'BLOCKED' }, backend: pass }), '✅ PASS');
-  assert.equal(verdict('undeclared', { frontend: { status: 'BLOCKED' }, backend: pass }), '⚠️ BLOCKED');
-  assert.equal(verdict('be-blocked', { overall: 'PASS', frontend: pass, backend: { status: 'BLOCKED' } }), '⚠️ BLOCKED');
-  assert.equal(verdict('both-blocked', { overall: 'PASS', frontend: { status: 'BLOCKED' }, backend: { status: 'BLOCKED' } }), '⚠️ BLOCKED');
-  assert.equal(verdict('with-reason', { overall: 'BLOCKED reason=required-case-unverified', frontend: pass, backend: pass }), '⚠️ BLOCKED');
-  assert.equal(verdict('unknown-word', { overall: 'GREEN', frontend: pass, backend: pass }), '⚠️ BLOCKED');
+  const verdict = (name, results) => header(name, results).match(/### no-mistakes: (\S+ \S+)/)[1];
+  const pass = { status: 'PASS', revision: 'abc1234' };
+  const blocked = { status: 'BLOCKED', reason: 'indeterminate' };
+  assert.equal(verdict('ok', { frontend: pass, backend: pass, roundtrip: [{ name: 'save', pass: true }] }), '✅ PASS');
+  assert.equal(verdict('no-layers', {}), '⚠️ BLOCKED');
+  assert.equal(verdict('fe-blocked', { frontend: { status: 'BLOCKED' }, backend: pass }), '⚠️ BLOCKED');
+  assert.equal(verdict('be-blocked', { frontend: pass, backend: { status: 'BLOCKED' } }), '⚠️ BLOCKED');
+  assert.equal(verdict('unknown-layer', { frontend: { status: 'GREEN' }, backend: pass }), '⚠️ BLOCKED');
+  assert.equal(verdict('failed-case', { ...blocked, frontend: pass, backend: pass, roundtrip: [{ name: 'save', pass: false }] }), '❌ FAIL');
+  assert.equal(verdict('failed-layer', { ...blocked, frontend: pass, backend: { status: 'FAIL' } }), '❌ FAIL');
+  assert.match(header('reason', { status: 'BLOCKED', reason: 'required-case-unverified', frontend: pass, backend: pass }),
+    /### no-mistakes: ⚠️ BLOCKED reason=required-case-unverified  \(FE/);
 });
 
 test('the fullstack poster reads its results from the frontend run', () => {

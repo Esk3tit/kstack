@@ -12,7 +12,7 @@
 //
 // results.json:
 // {
-//   "overall": "PASS|FAIL|BLOCKED",
+//   "status": "BLOCKED", "reason": "<code>",   // only for a run that ends BLOCKED; PASS/FAIL come from the layers and cases
 //   "intent": "<who supplied the checklist>",
 //   "preview": { "namespace": "...", "apiHost": "...", "dbBranch": "<preview branch>", "feUrl": "<preview frontend URL>" },
 //   "frontend": { "name": "<frontend app>", "repo": "owner/name", "pr": N, "revision": "<commit tested>", "status": "PASS|FAIL|BLOCKED", "detailUrl": "..." },
@@ -74,17 +74,15 @@ const be = r.backend || {};
 const pv = r.preview || {};
 const rt = Array.isArray(r.roundtrip) ? r.roundtrip : [];
 const rtPass = rt.filter((c) => c.pass).length;
-const VERDICTS = ['PASS', 'BLOCKED', 'FAIL'];
-const known = (s) => VERDICTS.includes(s);
+if (r.overall != null) die('results take no "overall": PASS/FAIL come from the layers and round-trip cases; a run that ends BLOCKED sets "status": "BLOCKED" and its "reason"');
+if (r.status != null && r.status !== 'BLOCKED') die('results.status only takes "BLOCKED"; PASS/FAIL come from the layers and round-trip cases');
+if (r.status === 'BLOCKED' && !String(r.reason ?? '').trim()) die('a BLOCKED run needs results.reason, its §8 reason code');
+if (rt.some((c) => typeof c.pass !== 'boolean')) die('results.roundtrip needs a boolean "pass" on each case');
 const failed = fe.status === 'FAIL' || be.status === 'FAIL' || rtPass < rt.length;
-// The DB round-trip proof lives in the backend layer; only a frontend may be BLOCKED (preview-auth) under a PASS.
-const floor = failed ? 'FAIL' : (be.status !== 'PASS' || !known(fe.status)) ? 'BLOCKED' : 'PASS';
-const strict = failed ? 'FAIL' : (fe.status === 'PASS' && be.status === 'PASS') ? 'PASS' : 'BLOCKED';
-const declared = r.overall == null || String(r.overall).trim() === '' ? null : String(r.overall).trim();
-const [word, ...rest] = declared ? declared.split(/\s+/) : [];
-const declaredVerdict = declared == null ? null : known(word) ? word : 'BLOCKED';
-const overall = declaredVerdict ? VERDICTS[Math.max(VERDICTS.indexOf(declaredVerdict), VERDICTS.indexOf(floor))] : strict;
-const overallNote = overall === 'BLOCKED' && declaredVerdict === 'BLOCKED' ? (known(word) ? rest.join(' ') : declared) : '';
+const overall = failed ? 'FAIL' : (r.status === 'BLOCKED' || fe.status !== 'PASS' || be.status !== 'PASS') ? 'BLOCKED' : 'PASS';
+const sha = (v) => /^[0-9a-f]{7,40}\b/i.test(String(v ?? ''));
+if (overall === 'PASS' && !(sha(fe.revision) && sha(be.revision))) die('a PASS needs results.frontend.revision and results.backend.revision to start with the commit each tested');
+const overallNote = overall === 'BLOCKED' && r.status === 'BLOCKED' ? `reason=${r.reason}` : '';
 const rtBadge = rt.length === 0 ? '—' : (rtPass === rt.length ? '✅' : '❌');
 
 function detailCell(side) {
