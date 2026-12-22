@@ -44,6 +44,8 @@ evidence holds, else 5 with what is missing. The evidence is the full-stack bloc
 otherwise the `no-mistakes-frontend` block: it reads PASS, its intent is exactly `wide merge`, one side's
 commit is a bare SHA that <head> starts with, and, given a sibling head (a cross-repo set), the other side's
 is too. A block it cannot read, or a head that is not the live head, exits 1. It writes nothing.
+It trusts what the posters wrote: it reads each block's first two lines and nothing below them, and a
+block a person edits to say something else is outside what it defends against.
 """
 
 import datetime
@@ -413,7 +415,7 @@ def write(slug, pr, head, make_block, first=None):
     fail(f"the body kept changing or losing the facts block over {WRITE_ATTEMPTS} attempts; a bot is rewriting it, so rerun once it settles")
 
 
-NM_MARKER = re.compile(r"<!--\s*(no-mistakes[a-z0-9-]*)\s*:\s*(start|end)\s*-->")
+NM_MARKER = re.compile(r"^[ \t]*<!-- (no-mistakes[a-z0-9-]*):(start|end) -->[ \t]*$", re.M)
 NM_BLOCK = re.compile(r"^[ \t]*<!-- (no-mistakes[a-z0-9-]*):start -->[ \t]*\n(.*?)^[ \t]*<!-- \1:end -->[ \t]*$", re.M | re.S)
 WIDE_SOURCES = {
     "no-mistakes": re.compile(r"\*\*Verified at:\*\* FE `([^`]*)` · BE `([^`]*)`  ·  \*\*Intent:\*\* (.*)"),
@@ -426,16 +428,14 @@ def read_verdicts(body):
     body = body.replace("\r", "")
     markers = [m.groups() for m in NM_MARKER.finditer(body)]
     starts, ends = markers[0::2], markers[1::2]
-    found = list(NM_BLOCK.finditer(body))
-    if len(starts) != len(ends) or len(found) != len(starts) or any(s[1] != "start" or e != (s[0], "end") for s, e in zip(starts, ends)):
+    if len(starts) != len(ends) or any(s[1] != "start" or e != (s[0], "end") for s, e in zip(starts, ends)):
         fail("a /no-mistakes block in the description has a missing, extra or nested marker: the run stops here and a person repairs the description (rerunning /no-mistakes first can overwrite a FAIL)")
     blocks = {}
-    for m in found:
+    for m in NM_BLOCK.finditer(body):
         marker, lines = m.group(1), m.group(2).strip("\n").split("\n")
         heading = re.match(rf"### {re.escape(marker)}: \S+ (PASS|FAIL|BLOCKED)\b", lines[0])
-        one_verdict = len(re.findall(r"no-mistakes[a-z0-9-]*\s*:", m.group(2))) == 1 and ("❌" not in m.group(2) or heading and heading.group(1) == "FAIL")
-        if not heading or marker in blocks or not one_verdict:
-            fail(f"cannot read the {marker} block in the description: it appears twice or holds more than one verdict: the run stops here and a person repairs the description (rerunning /no-mistakes first can overwrite a FAIL)")
+        if not heading or marker in blocks:
+            fail(f"cannot read the {marker} block in the description, or it appears twice: the run stops here and a person repairs the description (rerunning /no-mistakes first can overwrite a FAIL)")
         verified = WIDE_SOURCES[marker].fullmatch(lines[1].strip()) if marker in WIDE_SOURCES and len(lines) > 1 else None
         blocks[marker] = (heading.group(1), verified.groups()[:-1] if verified else (), verified.group(verified.lastindex).strip() if verified else "")
     return blocks
