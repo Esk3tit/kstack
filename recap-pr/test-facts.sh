@@ -271,11 +271,17 @@ $(nm no-mistakes-backend "❌ FAIL" "")
 <!-- no-mistakes-frontend:end -->")" "1 "
 check "--evidence: an older full-stack PASS with no Verified at line is no wide evidence, and a FAIL beside it still exits 3" "$(evidence_of "$(nm no-mistakes "✅ PASS  (FE ✅ · BE ✅ · round-trip ✅)" "**Preview:** \`ns\`  ·  **API:** \`api\`  ·  **DB:** \`db\`")") $(evidence_of "$(nm no-mistakes "✅ PASS  (FE ✅ · BE ✅ · round-trip ✅)" "**Preview:** \`ns\`")
 $(nm no-mistakes-backend "❌ FAIL" "")")" "5 verdict: no wide evidence 3 verdict: fail"
-check "--evidence: a block joined to the next on one marker line fails, though a wide PASS comes first" "$(evidence_of "$(fs "✅ PASS" "$head" "$other" | sed '$d')<!-- no-mistakes:start -->
+check "--evidence: a block joined to the next on one marker line fails, though a wide PASS comes first" "$(evidence_of "$(fs "✅ PASS" "$head" "$other")<!-- no-mistakes:start -->
 ### no-mistakes: ❌ FAIL  (FE ✅ · BE ✅ · round-trip ❌)
-<!-- no-mistakes:end -->")" "1 "
+<!-- no-mistakes:end -->" "$other")" "1 "
 check "--evidence: a second heading pasted inside a block fails" "$(evidence_of "$(nm no-mistakes-frontend "✅ PASS" "**Verified at:** \`$head\`  ·  **Intent:** wide merge
 ### no-mistakes-backend: ❌ FAIL")")" "1 "
+check "--evidence: an indented second heading inside a block fails" "$(evidence_of "$(nm no-mistakes-frontend "✅ PASS" "**Verified at:** \`$head\`  ·  **Intent:** wide merge
+ ### no-mistakes-backend: ❌ FAIL")")" "1 "
+check "--evidence: a FAIL block with loosely spaced markers fails rather than vanishing" "$(evidence_of "$(nm no-mistakes-frontend "✅ PASS" "**Verified at:** \`$head\`  ·  **Intent:** wide merge")
+<!--  no-mistakes-backend:start  -->
+### no-mistakes-backend: ❌ FAIL
+<!--  no-mistakes-backend:end  -->")" "1 "
 check "--evidence: a block it cannot read fails" "$(evidence_of "$(nm no-mistakes-frontend "PASSED" "")")" "1 "
 check "--evidence: a head the PR moved off fails" "$(evidence_of "$(fe "$head")" | cut -c1; printf '%s\n' "$other" > "$FAKE/head"; evidence_of "$(fe "$head")" | cut -c1; printf '%s\n' "$head" > "$FAKE/head")" "0
 1"
