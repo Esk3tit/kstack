@@ -78,7 +78,8 @@ const MARKER_START = `<!-- ${marker}:start -->`;
 const MARKER_END = `<!-- ${marker}:end -->`;
 const MARKER_GALLERY = `<!-- ${marker}:gallery -->`;
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const MARKER_REGION = new RegExp(`${escapeRe(MARKER_START)}[\\s\\S]*?${escapeRe(MARKER_END)}`);
+// Markers on lines of their own, so a marker quoted in the description's prose is never taken for one.
+const MARKER_REGION = new RegExp(`^[ \\t]*${escapeRe(MARKER_START)}[ \\t]*\\r?$[\\s\\S]*?^[ \\t]*${escapeRe(MARKER_END)}[ \\t]*\\r?$`, 'm');
 
 function gh(args, opts = {}) {
   return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts }).trim();

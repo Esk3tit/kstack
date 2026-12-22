@@ -31,7 +31,8 @@ import { homedir } from 'node:os';
 
 const MARK_START = '<!-- no-mistakes:start -->';
 const MARK_END = '<!-- no-mistakes:end -->';
-const MARK_REGION = /<!-- no-mistakes:start -->[\s\S]*?<!-- no-mistakes:end -->/;
+// Markers on lines of their own, so a marker quoted in the description's prose is never taken for one.
+const MARK_REGION = /^[ \t]*<!-- no-mistakes:start -->[ \t]*\r?$[\s\S]*?^[ \t]*<!-- no-mistakes:end -->[ \t]*\r?$/m;
 
 function die(m) { console.error(`[post-fullstack] ${m}`); process.exit(1); }
 function arg(name) { const i = process.argv.indexOf(`--${name}`); return i !== -1 ? process.argv[i + 1] : undefined; }

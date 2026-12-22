@@ -38,7 +38,8 @@ import { loadConfig, expandHome } from './load-config.mjs';
 
 const MARKER_START = '<!-- no-mistakes-backend:start -->';
 const MARKER_END = '<!-- no-mistakes-backend:end -->';
-const MARKER_REGION = /<!-- no-mistakes-backend:start -->[\s\S]*?<!-- no-mistakes-backend:end -->/;
+// Markers on lines of their own, so a marker quoted in the description's prose is never taken for one.
+const MARKER_REGION = /^[ \t]*<!-- no-mistakes-backend:start -->[ \t]*\r?$[\s\S]*?^[ \t]*<!-- no-mistakes-backend:end -->[ \t]*\r?$/m;
 const MARKER_EVIDENCE = '<!-- no-mistakes-backend:evidence -->';
 
 function die(msg) { console.error(`[post-results] ${msg}`); process.exit(1); }

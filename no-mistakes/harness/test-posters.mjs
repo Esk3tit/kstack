@@ -460,15 +460,17 @@ for (const [name, c] of Object.entries(CONTRACT)) {
     }
   });
 
-  test(`a second ${name} post replaces the old block and keeps every case name literal`, () => {
+  test(`a second ${name} post replaces the old block, keeps every case name literal and leaves a quoted marker's prose alone`, () => {
     const end = `<!-- ${c.marker}:end -->`;
     const names = ['Save value ending in $&', "Save currency symbol '$'", `x ${end} y`];
-    const old = `<!-- ${c.marker}:start -->\n### ${c.marker}: ❌ FAIL\n${end}\n\nIntro\n\n<!-- facts:start -->\nfacts\n<!-- facts:end -->`;
+    const notes = `Notes name \`<!-- ${c.marker}:start -->\` in prose.`;
+    const old = `${notes}\n\n<!-- ${c.marker}:start -->\n### ${c.marker}: ❌ FAIL\n${end}\n\nIntro\n\n<!-- facts:start -->\nfacts\n<!-- facts:end -->`;
     const { r, sent } = post(c.write(names.map((n) => ({ name: n, pass: true }))), old);
     assert.equal(r.status, 0, r.stderr);
     const body = sent();
     assert.doesNotMatch(body, /FAIL/);
     assert.equal(body.split(end).length, 2);
+    assert.ok(body.startsWith(`${notes}\n\n<!-- ${c.marker}:start -->`), body.slice(0, 200));
     assert.ok(body.endsWith(`${end}\n\nIntro\n\n<!-- facts:start -->\nfacts\n<!-- facts:end -->`));
     for (const n of names.slice(0, 2)) assert.ok(body.includes(n), n);
     assert.ok(body.includes(`x &lt;!-- ${c.marker}:end --> y`));
