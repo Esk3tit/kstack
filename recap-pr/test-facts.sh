@@ -281,6 +281,9 @@ $(nm no-mistakes-frontend "✅ PASS" "**Verified at:** \`$head\`  ·  **Intent:*
 
 **How to test**
 - [x] enter a wrong code → no-mistakes-frontend: shows an error")")" "0 verdict: wide evidence holds"
+check "--evidence: an older backend block with no badge on BLOCKED reads beside a frontend PASS" "$(evidence_of "$(fe "$head")
+
+$(nm no-mistakes-backend "BLOCKED" "**Revision:** \`abc1234\`  ·  **DB target:** \`dev\`  ·  **Intent:** PR description")")" "0 verdict: wide evidence holds"
 check "--evidence: a block it cannot read fails" "$(evidence_of "$(nm no-mistakes-frontend "PASSED" "")")" "1 "
 check "--evidence: a head the PR moved off fails" "$(evidence_of "$(fe "$head")" | cut -c1; printf '%s\n' "$other" > "$FAKE/head"; evidence_of "$(fe "$head")" | cut -c1; printf '%s\n' "$head" > "$FAKE/head")" "0
 1"
