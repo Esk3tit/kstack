@@ -12,7 +12,7 @@ Three read-only **voices**, one model from each of three providers, answer one q
 
 ## Voices
 
-Each voice is pinned as CLAUDE.md, **Picking the right models**, pins it, and runs read-only:
+Each voice is pinned as CLAUDE.md, **Picking the right models**, pins it, and runs read-only; the owner has approved Fable as a council voice in both modes:
 
 | voice | `delegate_task` `target` |
 |---|---|

@@ -100,7 +100,7 @@ Done when every block's `Merge` line is filled, every `Merge-ready: yes` PR in a
 
 ## When a PR merges
 
-When step 8 merges a PR or the user says one merged, follow [MERGED.md](MERGED.md): retire the run's resources, close what the PRs finished, report the deploy, and settle the thread.
+When step 8 merges a PR, the user says one merged, or a watch or live read shows it merged, follow [MERGED.md](MERGED.md): retire the run's resources, close what the PRs finished, report the deploy, and settle the thread.
 
 ## Waits, delegation and close-out
 
