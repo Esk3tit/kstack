@@ -52,7 +52,9 @@ Record each final head, affected commands and collected/executed test results, r
 
 ## 5. Verify in the running app
 
-When a diff changes what a user sees or does (components, routes, styles, copy, a UI-facing API), run `/no-mistakes` through a route that drives the browser (frontend or full-stack, never backend-only), with a case for the change on screen, and post its screenshots and recordings to the PR. Run it on the head steps 1–4 settle on, and again only on a later head whose new commits fix what it found or change what a user sees or does. A fix it causes goes back through step 3. A `/no-mistakes` block on the PR that reads FAIL is this step's finding too, whoever ran it and whatever route posted it: once its fix is on the head, run that route again with the failed cases (backend-only for a backend block), so the new verdict replaces it. A diff that changes nothing a user sees or does skips this; log the run-or-skip and why.
+First, before any run posts, read every `/no-mistakes` block on the PR: one that reads FAIL is this step's finding, whoever ran it and whatever route posted it, and its failed cases are required cases in every later run that posts over it. Once its fix is on the head, run that route again (backend-only for a backend block), so the new verdict replaces it.
+
+When a diff changes what a user sees or does (components, routes, styles, copy, a UI-facing API), run `/no-mistakes` through a route that drives the browser (frontend or full-stack, never backend-only), with a case for the change on screen, and post its screenshots and recordings to the PR. Run it on the head steps 1–4 settle on, and again only on a later head whose new commits fix what it found or change what a user sees or does. A fix it causes goes back through step 3. A diff that changes nothing a user sees or does skips this; log the run-or-skip and why.
 
 Done when every PR whose diff changes what a user sees or does carries evidence taken on or after its last head whose new commits fixed what a run found or changed what a user sees or does, or a logged skip, and no `/no-mistakes` block on a PR reads FAIL with its fix on the head.
 
