@@ -3,6 +3,7 @@
 
     facts.py <pr> [--dry-run | --record-only]
     facts.py <pr> --checks <head sha>
+    facts.py <pr> --evidence <head sha> [<sibling PR's head sha>]
 
 Run it in the PR's checkout. The block holds the head's check runs, workflow runs and commit statuses
 with their results, the PRs a base merge brought in since the branch point, each section the repo declares in
@@ -35,6 +36,14 @@ statuses on <head>, which must be the PR's live head as a full 40-character SHA,
 (every result success, neutral or skipped; a commit status only success), 3 for red (any other finished
 result, including cancelled), 4 for pending (nothing red, something unfinished or waiting for approval),
 and 1 for an error, including any failed read. It fetches, runs and writes nothing else.
+
+--evidence reads the /no-mistakes verdict blocks (markers starting `no-mistakes`) in the live description
+of the PR whose head is <head>, prints one `<marker>\t<verdict>\t<commits>\t<intent>` line each, then a last
+`verdict:` line. It exits 3 when any block reads FAIL, whatever commit it tested; else 0 when the wide-merge
+evidence holds, else 5 with what is missing. The evidence is the full-stack block when there is one,
+otherwise the `no-mistakes-frontend` block: it reads PASS, its intent is exactly `wide merge`, one side's
+commit is a bare SHA that <head> starts with, and, given a sibling head (a cross-repo set), the other side's
+is too. A block it cannot read, or a head that is not the live head, exits 1. It writes nothing.
 """
 
 import datetime
@@ -404,6 +413,64 @@ def write(slug, pr, head, make_block, first=None):
     fail(f"the body kept changing or losing the facts block over {WRITE_ATTEMPTS} attempts; a bot is rewriting it, so rerun once it settles")
 
 
+NM_BLOCK = re.compile(r"^[ \t]*<!-- (no-mistakes[a-z0-9-]*):start -->[ \t]*\n(.*?)^[ \t]*<!-- \1:end -->[ \t]*$", re.M | re.S)
+WIDE_SOURCES = {
+    "no-mistakes": re.compile(r"\*\*Verified at:\*\* FE `([^`]*)` · BE `([^`]*)`  ·  \*\*Intent:\*\* (.*)"),
+    "no-mistakes-frontend": re.compile(r"\*\*Verified at:\*\* `([^`]*)`  ·  \*\*Intent:\*\* (.*)"),
+}
+
+
+def read_verdicts(body):
+    """{marker: (verdict, commits, intent)} for each /no-mistakes block in the description."""
+    blocks = {}
+    for m in NM_BLOCK.finditer(body.replace("\r", "")):
+        marker, lines = m.group(1), m.group(2).strip("\n").split("\n")
+        heading = re.match(rf"### {re.escape(marker)}: \S+ (PASS|FAIL|BLOCKED)\b", lines[0])
+        if not heading or marker in blocks:
+            fail(f"cannot read the {marker} block in the description: rerun /no-mistakes to repost it")
+        verified = WIDE_SOURCES[marker].fullmatch(lines[1].strip()) if marker in WIDE_SOURCES and len(lines) > 1 else None
+        if marker in WIDE_SOURCES and heading.group(1) == "PASS" and not verified:
+            fail(f"cannot read the {marker} block's Verified at line: rerun /no-mistakes to repost it")
+        blocks[marker] = (heading.group(1), verified.groups()[:-1] if verified else (), verified.group(verified.lastindex).strip() if verified else "")
+    return blocks
+
+
+def tested_at(commit, head):
+    return bool(re.fullmatch(r"[0-9a-f]{7,40}", commit)) and head.startswith(commit)
+
+
+def wide_gap(blocks, head, sibling):
+    """None when the wide-merge evidence holds, else what is missing."""
+    marker = next((m for m in WIDE_SOURCES if m in blocks), None)
+    if not marker:
+        return "no full-stack or no-mistakes-frontend block"
+    verdict, commits, intent = blocks[marker]
+    if verdict != "PASS":
+        return f"the {marker} block reads {verdict}"
+    if intent != "wide merge":
+        return f"the {marker} block's intent is {intent!r}, not 'wide merge'"
+    if not any(tested_at(c, head) for c in commits):
+        return f"the {marker} block was verified at {' / '.join(commits)}, not exactly {head[:8]}"
+    if sibling and not any(tested_at(c, sibling) for c in commits):
+        return f"the {marker} block was verified at {' / '.join(commits)}, not the sibling head {sibling[:8]}"
+    return None
+
+
+def evidence_mode(pr, head, sibling=None):
+    for sha in (head, sibling or "0" * 40):
+        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+            fail(f"{sha} is not a full 40-character SHA")
+    blocks = read_verdicts(live_body(pr, head))
+    for marker, (verdict, commits, intent) in blocks.items():
+        print("\t".join([marker, verdict, " / ".join(commits), re.sub(r"[\t\r\n]", " ", intent)]))
+    if any(verdict == "FAIL" for verdict, _, _ in blocks.values()):
+        print("verdict: fail")
+        sys.exit(3)
+    gap = wide_gap(blocks, head, sibling)
+    print(f"verdict: no wide evidence: {gap}" if gap else "verdict: wide evidence holds")
+    sys.exit(5 if gap else 0)
+
+
 def repo_slug(view):
     return "/".join(view["url"].split("/")[3:5])
 
@@ -424,10 +491,12 @@ def checks_mode(pr, head):
 def main(argv):
     if len(argv) == 3 and argv[0].isdigit() and argv[1] == "--checks":
         return checks_mode(int(argv[0]), argv[2])
+    if len(argv) in (3, 4) and argv[0].isdigit() and argv[1] == "--evidence":
+        return evidence_mode(int(argv[0]), *argv[2:])
     flags = {"--dry-run", "--record-only"}
     args = [a for a in argv if a not in flags]
     if len(args) != 1 or not args[0].isdigit() or len(flags & set(argv)) > 1:
-        fail("usage: facts.py <pr number> [--dry-run | --record-only | --checks <head sha>]")
+        fail("usage: facts.py <pr number> [--dry-run | --record-only | --checks <head sha> | --evidence <head sha> [<sibling head sha>]]")
     pr = int(args[0])
     view = pr_view(pr, "headRefOid,baseRefName,url")
     head, base = view["headRefOid"], view["baseRefName"]

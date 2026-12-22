@@ -14,6 +14,7 @@ const POSTERS = {
   results: join(repoRoot, 'no-mistakes-backend', 'harness', 'post-results.mjs'),
   fullstack: join(repoRoot, 'no-mistakes', 'harness', 'post-fullstack.mjs'),
 };
+const FACTS = join(repoRoot, 'recap-pr', 'facts.py');
 const RUN = '20261112-010700-4242';
 const REPO = 'acme/api';
 
@@ -410,6 +411,15 @@ const REFUSED = {
   'a PASS with no tested commit': (c) => ({ ...c.write([{ name: 'a', pass: true }]), revision: undefined, backend: { status: 'PASS' } }),
 };
 
+function evidence(body, head) {
+  const { home } = sandbox();
+  const bin = join(home, 'bin-facts');
+  mkdirSync(bin);
+  writeFileSync(join(home, 'view.json'), JSON.stringify({ body, headRefOid: head }));
+  writeFileSync(join(bin, 'gh'), `#!/bin/sh\ncat '${join(home, 'view.json')}'\n`, { mode: 0o755 });
+  return spawnSync('python3', [FACTS, '25', '--evidence', head], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, HOME: home } });
+}
+
 for (const [name, c] of Object.entries(CONTRACT)) {
   const post = (results, body = '') => {
     const { home } = sandbox();
@@ -426,6 +436,19 @@ for (const [name, c] of Object.entries(CONTRACT)) {
       const { r, sent } = post(c.write(passes.map((pass, i) => ({ name: `case ${i}`, pass })), blocked));
       assert.equal(r.status, 0, r.stderr);
       assert.match(sent(), new RegExp(`^### ${c.marker}: \\S+ ${verdict}\\b`, 'm'), `${JSON.stringify(passes)} blocked=${blocked}`);
+    }
+  });
+
+  test(`facts.py --evidence reads the ${name} poster's block: wide evidence, FAIL, or neither`, () => {
+    const head = 'a'.repeat(40);
+    const atHead = (results) => (name === 'fullstack'
+      ? { ...results, intent: 'wide merge', frontend: { ...results.frontend, revision: head } }
+      : { ...results, intentSource: 'wide merge', revision: head });
+    for (const [passes, blocked, exit] of [[[true], false, name === 'results' ? 5 : 0], [[false], false, 3], [[], true, 5]]) {
+      const { r, sent } = post(atHead(c.write(passes.map((pass, i) => ({ name: `case ${i}`, pass })), blocked)));
+      assert.equal(r.status, 0, r.stderr);
+      const read = evidence(sent(), head);
+      assert.equal(read.status, exit, `${JSON.stringify(passes)} blocked=${blocked}: ${read.stdout}${read.stderr}`);
     }
   });
 
