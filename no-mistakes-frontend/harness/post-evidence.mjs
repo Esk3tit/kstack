@@ -177,7 +177,7 @@ function buildBodyBlock({ galleryUrl, headSha }) {
     const row = [cell(c.name), c.pass ? '✅' : '❌', ...(hasObserved ? [cell(c.observed) || '—'] : []), ev];
     lines.push(`| ${row.join(' | ')} |`);
   }
-  lines.push('', findings.length === 0 ? '**Visual:** clean' : `**Visual:** ${findings.length} finding(s) — see gallery ↓`);
+  lines.push('', findings.length === 0 ? '**Visual findings:** none reported' : `**Visual:** ${findings.length} finding(s) — see gallery ↓`);
 
   if (howTo.length) {
     lines.push('', '**How to test**');
