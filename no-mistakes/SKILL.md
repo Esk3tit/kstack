@@ -136,8 +136,9 @@ API+DB ground-truth from the backend app's `repoPath` via the configured secrets
 with `EMAIL` read from the frontend login profile's scope (`$FE/SKILL.md` §3).
 Frontend browser auth per the detected `auth` profile: a **bearer-env profile** (e.g. `moffitt`) —
 `$FE/harness/snippets.md` template **C** with the profile's `keyEnv`, point agent-browser at `feUrl`; a
-**login profile** (`propelauth` / `browser-login`) — template **A** at `feUrl`. **PropelAuth caveat:** a `propelauth` frontend may
-reject the preview ClusterIP origin; if the browser login fails, **carry on API+DB-only** (the bearer
+**login profile** (`propelauth` / `browser-login`) — template **A** at `feUrl`. **Failed sign-in:** a preview may
+reject the browser login under either login profile (a `propelauth` frontend may reject the preview
+ClusterIP origin); in a full-stack run this replaces the frontend's own `login-failed` stop: **carry on API+DB-only** (the bearer
 needs no browser, so the backend cases still run), record the frontend layer `BLOCKED`, and end the run
 `BLOCKED reason=preview-auth` unless a backend case fails, which makes it FAIL: a coverage gap is never a
 pass, and the backend's own block still posts. **Never** echo/screenshot/persist a token, key, or secret value;
