@@ -427,7 +427,7 @@ def read_verdicts(body):
     markers = [m.groups() for m in NM_MARKER.finditer(body)]
     starts, ends = markers[0::2], markers[1::2]
     if len(starts) != len(ends) or any(s[1] != "start" or e != (s[0], "end") for s, e in zip(starts, ends)):
-        fail("a /no-mistakes block in the description has a missing, extra or nested marker: repair it or rerun /no-mistakes to repost it")
+        fail("a /no-mistakes block in the description has a missing, extra or nested marker: restore one start and one end marker around each block, keeping every verdict and its cases, then run --evidence again (a rerun would post over the broken block and can drop a FAIL)")
     blocks = {}
     for m in NM_BLOCK.finditer(body):
         marker, lines = m.group(1), m.group(2).strip("\n").split("\n")
