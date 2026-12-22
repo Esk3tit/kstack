@@ -81,8 +81,8 @@ if (r.status === 'BLOCKED' && !String(r.reason ?? '').trim()) die('a BLOCKED run
 if (rt.some((c) => typeof c.pass !== 'boolean')) die('results.roundtrip needs a boolean "pass" on each case');
 const failed = fe.status === 'FAIL' || be.status === 'FAIL' || rtPass < rt.length;
 const overall = failed ? 'FAIL' : (r.status === 'BLOCKED' || fe.status !== 'PASS' || be.status !== 'PASS') ? 'BLOCKED' : 'PASS';
-const sha = (v) => /^[0-9a-f]{7,40}\b/i.test(String(v ?? ''));
-if (overall === 'PASS' && !(sha(fe.revision) && sha(be.revision))) die('a PASS needs results.frontend.revision and results.backend.revision to start with the commit each tested');
+const startsWithCommitSha = (v) => /^[0-9a-f]{7,40}\b/i.test(String(v ?? ''));
+if (overall === 'PASS' && !(startsWithCommitSha(fe.revision) && startsWithCommitSha(be.revision))) die('a PASS needs results.frontend.revision and results.backend.revision to start with the commit each tested');
 const overallNote = overall === 'BLOCKED' && r.status === 'BLOCKED' ? `reason=${r.reason}` : '';
 const rtBadge = rt.length === 0 ? '—' : (rtPass === rt.length ? '✅' : '❌');
 

@@ -31,7 +31,7 @@ Make your own call the same way before reading theirs, and check each claim ([SK
 
 ## The call
 
-- **Ask** when any one counted vote, yours included, is one-way. The question names the lasting effect, the safeguard that would let it be undone or survived (a backup of the library before its format changes), and asks approve or hold.
+- **Ask** when any one counted vote, yours included, is one-way. Its question to the user is pr-loop's to send: [MERGE.md](../pr-loop/MERGE.md), item 2, says what it holds, such as the safeguard that would let the effect be undone or survived (a backup of the library before its format changes).
 - **Merge** otherwise, with the widest blast radius any vote named: **contained** or **wide** ([MERGE.md](../pr-loop/MERGE.md), items 4 and 5, say how each is checked and announced).
 
 Done when the call, its effect or blast radius, and its reason are logged and in the PR's council table ([SKILL.md](SKILL.md), **Recording**), with each voice's door and blast radius.
