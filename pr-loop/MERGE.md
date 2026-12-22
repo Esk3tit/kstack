@@ -18,7 +18,7 @@ Read the line and the risk doc from the base branch as just fetched (`git fetch 
 2. **High.** Put one self-contained question to the user (SKILL.md, **Hand-backs**, comes first): the PR link, what changes in a user's words, the tier and its reason, what a user meets if it is wrong, and, for a change a user sees, a screenshot from step 5's evidence; the choices are merge or hold. A worker sends it to its coordinator ([HANDOFF.md](HANDOFF.md), **Workers and coordinators**); a thread the user runs asks with the harness's question tool (AskUserQuestion in Claude Code). The user's yes takes the PR through items 3 to 5.
 3. **Merge gate**, right before each merge, from a live read (`gh-axi`; T3's `pull_request_read` can be a minute stale). Every item holds:
    - read afresh (**Opting in**), the base branch still opts in, and its risk doc is the one the PR was rated against;
-   - the PR's head is the final head the council rated, and its base branch and merge-base are the ones the loop reviewed against;
+   - the PR's head is the final head item 1 rated, and its base branch and merge-base are the ones the loop reviewed against;
    - every check and status on that head finished green (`SUCCESS`, `NEUTRAL` or `SKIPPED`), deploys included; one still running is waited on (COMMENTS.md, **Waits**);
    - no unresolved thread or open review-body item (COMMENTS.md) remains, and `log.sh --check <head> <pr>` exits 0, so Spec read the current description;
    - the description still holds every council table logged for this PR, the risk table included; a missing one is restored first, as `/pr`'s **Editing the body** says;

@@ -19,7 +19,7 @@ Every repo also carries these always-high rules, whether or not its doc repeats 
 
 ## Floors
 
-Before the council, match every changed path (`git diff --name-only <merge-base> <head>`) against the risk doc's floors. A match skips the council: the tier is high, and its reason names the floor and the file.
+Before the council, match every changed path, both sides of a rename (`git diff --no-renames --name-only <merge-base> <head>`), against the risk doc's floors. A match skips the council: the tier is high, its reason names the floor and the file, and its table is the heading line alone (`Risk on <sha> · tier high (floor: <path>)`).
 
 ## The question
 
