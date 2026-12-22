@@ -189,7 +189,7 @@ function persistAndExit(prPost, evidenceUrl = null) {
   catch (e) { console.error(`[post-results] could not write ${summaryFile}: ${e.message}`); }
   console.log(`pr_post=${prPost}`);
   console.log(`summary_file=${summaryFile}`);
-  process.exit(prPost === 'ok' ? 0 : 1);
+  process.exit(1);
 }
 
 if (configError) persistAndExit('failed');
