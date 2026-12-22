@@ -106,7 +106,7 @@ if (unusable.length) die(`evidence must be a plain-named image/video in --run-di
 const cell = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 function findingsLines() {
-  if (findings.length === 0) return ['_clean_'];
+  if (findings.length === 0) return ['_none reported_'];
   return findings.flatMap((f) => {
     const where = [f.screen, f.viewport].filter(Boolean).join(' / ');
     const line = `- **${f.severity ?? 'info'}**${where ? ` (${where})` : ''}: ${f.issue ?? ''}`;
