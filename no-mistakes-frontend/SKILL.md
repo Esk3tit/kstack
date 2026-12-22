@@ -360,7 +360,7 @@ number (default: current branch's PR).
   incidental coverage-gap cases (e.g. `needs-persona`, or evidence dropped for confidentiality →
   `evidence=redacted`) with a count — gaps are surfaced, never hidden. If an author-**required**
   case can't be verified → `NOMISTAKES_FRONTEND_STATUS=BLOCKED reason=required-case-unverified`, not a clean
-  PASS. Cosmetic visual findings are polish and don't flip status. **PASS states its scope** — the
+  PASS; an observed failure still makes it FAIL. Cosmetic visual findings are polish and don't flip status. **PASS states its scope** — the
   verified app, auth/persona, viewport set, the frontend revision **and the backend/API host + dev
   config** checked against, plus a one-line reminder of what is NOT covered (role matrix, SSO/MFA,
   multi-tenant, deep a11y).

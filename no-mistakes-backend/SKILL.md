@@ -352,7 +352,7 @@ number (default: current branch's PR).
 - `NOMISTAKESBACKEND_STATUS=PASS` — every case that **could** be verified passed, with HTTP **and** DB
   ground-truth evidence. List any incidental coverage-gap cases (e.g. `needs-async-state`, or evidence
   dropped for confidentiality) with a count — gaps are surfaced, never hidden. If an author-**required**
-  case can't be verified → `BLOCKED reason=required-case-unverified`, not a clean PASS. **PASS states
+  case can't be verified → `BLOCKED reason=required-case-unverified`, not a clean PASS; an observed failure still makes it FAIL. **PASS states
   its scope** — the verified endpoints, auth/persona, the API revision, **and the ground-truth target it
   checked against named by adapter**: `$NM_DB_ADAPTER` + `$NM_DB_PLATFORM` + the concrete target — a SQL
   **branch** (sql), a Convex **deployment** (convex), or a Firestore **project/emulator** (firestore) —
