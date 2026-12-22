@@ -6,7 +6,7 @@ Four principles settle every case, including the ones not written here:
 
 - **The base branch has authority.** The opt-in, the floors and the one-way doors come from the remote base branch as just fetched, so a PR cannot loosen its own gate.
 - **The door decides who approves.** A one-way door is the user's; a two-way door is yours.
-- **The blast radius decides how much proof.** Contained merges on the gate alone; wide also needs a browser pass before the merge and a look at production after it.
+- **The blast radius decides how much proof.** Contained merges on the gate alone; wide also needs a browser pass before the merge and, where merging deploys, a look at production after it.
 - **Unsure means stop.** When a step cannot be done or confirmed, change nothing more, and tell the user what stopped it and what production runs now.
 
 ## Opting in
@@ -31,7 +31,7 @@ Read both files with `git fetch origin +refs/heads/<base>:refs/remotes/origin/<b
 
    A gate that fails on something you can fix goes back through SKILL.md from step 3, and the new head gets a new call.
 4. **Merge** by squash, pinned to that head: `pull_request_merge` with `expectedHeadSha` in T3, else `gh pr merge --squash --match-head-commit <sha>`. Leave GitHub's auto-merge alone, and keep `--admin` for step 5's revert only. Confirm it merged, and log it.
-5. **Look**, for a wide merge. Once the repo's deploy check says the merge is live, walk the same journeys on production in a browser, stopping before anything that writes, sends or charges (`/no-mistakes` refuses production, so drive the browser yourself). A journey that passed before the merge and fails now means revert at once: open the revert as a PR and merge it without waiting for checks, review or a risk call (`gh pr merge --squash --admin --match-head-commit <sha>`), then look again once it is live.
-6. **Report** one message: the PR, the merge commit, what a revert restores or the lasting effect, and what production runs now. A wide merge adds `healthy`, `reverted` or `blocked: <why>`, and is reported before cleanup. Then follow [MERGED.md](MERGED.md).
+5. **Look**, for a wide merge where merging deploys. Once the repo's deploy check says the merge is live, walk the same journeys on production in a browser, stopping before anything that writes, sends or charges (`/no-mistakes` refuses production, so drive the browser yourself). A journey that passed before the merge and fails now means revert at once: open the revert as a PR and merge it without waiting for checks, review or a risk call (`gh pr merge --squash --admin --match-head-commit <sha>`), then look again once it is live.
+6. **Report** one message: the PR, the merge commit, what a revert restores or the lasting effect, and what production runs now. A merge that step 5 covers adds `healthy`, `reverted` or `blocked: <why>`, and is reported before cleanup. Then follow [MERGED.md](MERGED.md).
 
 Done when the PR is merged and reported, or its question or blocker is with the user.
