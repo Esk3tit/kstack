@@ -102,14 +102,17 @@ Take the next round's scope from the first rule that applies:
 
 ### Design pause
 
-Five fixing rounds clustered in one area say the design is edge-case-prone, and the next move is a design that removes the cause rather than another round. Once the rules above pick a round, run this check before it starts. A **pause row** is a decision-log row whose decision starts `design pause`, with a round row's fields apart from those named here.
+Five fixing rounds clustered in one area say the design is edge-case-prone, and the next move is a design that removes the cause rather than another round; the council chooses it, and the user hears only what the council leaves to them. Once the rules above pick a round, run this check before it starts. A **pause row** is a decision-log row whose decision starts `design pause`, with a round row's fields apart from those named here.
 
 1. Read the branch's last pause row. While its result is `open`, only a reply the user gave after it lets the run go on: log that reply as a pause row with source `you`, decision `design pause answered on <branch>: <the answer>` and result `accepted`. With no reply, exit `STATUS=PAUSED`.
 2. Count the branch's round rows that say `fixed`, from its last `accepted` pause row, or else from its first round row. With fewer than five, the round starts.
 3. At five or more, lay those rounds' accepted findings side by side. They cluster when most are edge cases of the same state, flow or component. The pause row's decision is `design pause after round <n> on <branch>: <the area>`.
    - **No cluster:** log the row with result `accepted`, and the round starts.
    - **A cluster that isn't worth fixing** when you triage it as one finding (`~/.agents/skills/pr-loop/TRIAGE.md`), such as cases of a feature nobody plans to turn on: log the row with result `accepted` and the step and fact that settled it, and the round starts. Its later findings are rejected the same way while that fact holds.
-   - **A cluster worth fixing:** log the row with result `open`, exit `STATUS=PAUSED`, and bring the user the cluster, its root cause and the **lever** that removes that cause, such as a simpler design without the state the cases come from, a tool that does what a recipe asks people to remember, a check that enforces a rule, or a recorded field the fixes kept inferring. Recommend the lever whatever its size; a smaller patch goes beside it only as this PR's stopgap.
+   - **A cluster worth fixing:** find its root cause and the **lever** that removes that cause, such as a simpler design without the state the cases come from, a tool that does what a recipe asks people to remember, a check that enforces a rule, or a recorded field the fixes kept inferring, and put the cluster to the council's decision mode (`~/.agents/skills/council/DECISION.md`) with your lever as your position. Its outcome settles the pause row:
+     - **Applied:** log the row `accepted` with the council's lever in its decision, carry the lever out and commit it, then pick the round again by the rules above, which make it a fixes round.
+     - **A follow-up issue:** log the row `accepted` with the issue, and the round starts; the cluster's later findings are rejected citing the issue.
+     - **Left to the user:** log the row `open`, exit `STATUS=PAUSED`, and bring the user the council's question and table.
 
 Done when the round has started or the run has exited `PAUSED`.
 
