@@ -28,6 +28,11 @@ def countdown(name):
     return n == 0
 
 
+def check_run(name, status, conclusion, suite_id, run_id, row):
+    return {"name": name, "status": status, "conclusion": conclusion or None,
+            "check_suite": {"id": int(suite_id or row)}, "id": int(run_id or row)}
+
+
 def serve(name, default, key, shape, extra=None):
     """One page per row, as a paginated read returns them; without --paginate only the first page."""
     if os.path.exists(os.path.join(fake, "gh_fail")) and name in read("gh_fail").split():
@@ -74,8 +79,7 @@ elif a[0] == "api" and "/check-runs?filter=all&per_page=100" in a[1]:
     extra = os.path.join(fake, "extra_check")
     serve("checks", "build\tcompleted\tsuccess\ne2e | webkit\tin_progress\t\nlint\tcompleted\tsuccess"
           + ("\n" + read("extra_check").strip() if os.path.exists(extra) else ""),
-          "check_runs", lambda r: {"name": r[0], "status": r[1], "conclusion": r[2] or None,
-                                   "check_suite": {"id": int(r[3] or r[5])}, "id": int(r[4] or r[5])})
+          "check_runs", lambda r: check_run(*r))
 elif a[0] == "api" and "/actions/runs?head_sha=" in a[1] and a[1].endswith("&per_page=100"):
     serve("workflows", "CI\tcompleted\tsuccess",
           "workflow_runs", lambda r: {"name": r[0], "status": r[1], "conclusion": r[2] or None})

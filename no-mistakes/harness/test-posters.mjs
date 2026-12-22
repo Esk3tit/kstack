@@ -395,7 +395,6 @@ const CONTRACT = {
     write: (cases, blocked) => ({ frontend: { repo: REPO, pr: 25, status: 'PASS', revision: 'abc1234' }, backend: { status: 'PASS', revision: 'def5678' },
       roundtrip: cases, ...(blocked && { status: 'BLOCKED', reason: 'indeterminate' }) }) },
 };
-// [each case's pass, the run marked BLOCKED, the verdict posted]
 const VERDICTS = [
   [[true, true, true], false, 'PASS'],
   [[true, false, true], false, 'FAIL'],
