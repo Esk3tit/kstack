@@ -413,7 +413,7 @@ def write(slug, pr, head, make_block, first=None):
     fail(f"the body kept changing or losing the facts block over {WRITE_ATTEMPTS} attempts; a bot is rewriting it, so rerun once it settles")
 
 
-NM_MARKER = re.compile(r"^[ \t]*<!-- (no-mistakes[a-z0-9-]*):(start|end) -->[ \t]*$", re.M)
+NM_MARKER = re.compile(r"<!-- (no-mistakes[a-z0-9-]*):(start|end) -->")
 NM_BLOCK = re.compile(r"^[ \t]*<!-- (no-mistakes[a-z0-9-]*):start -->[ \t]*\n(.*?)^[ \t]*<!-- \1:end -->[ \t]*$", re.M | re.S)
 WIDE_SOURCES = {
     "no-mistakes": re.compile(r"\*\*Verified at:\*\* FE `([^`]*)` · BE `([^`]*)`  ·  \*\*Intent:\*\* (.*)"),
@@ -426,13 +426,14 @@ def read_verdicts(body):
     body = body.replace("\r", "")
     markers = [m.groups() for m in NM_MARKER.finditer(body)]
     starts, ends = markers[0::2], markers[1::2]
-    if len(starts) != len(ends) or any(s[1] != "start" or e != (s[0], "end") for s, e in zip(starts, ends)):
+    found = list(NM_BLOCK.finditer(body))
+    if len(starts) != len(ends) or len(found) != len(starts) or any(s[1] != "start" or e != (s[0], "end") for s, e in zip(starts, ends)):
         fail("a /no-mistakes block in the description has a missing, extra or nested marker: the run stops here and a person repairs the description (rerunning /no-mistakes first can overwrite a FAIL)")
     blocks = {}
-    for m in NM_BLOCK.finditer(body):
+    for m in found:
         marker, lines = m.group(1), m.group(2).strip("\n").split("\n")
         heading = re.match(rf"### {re.escape(marker)}: \S+ (PASS|FAIL|BLOCKED)\b", lines[0])
-        if not heading or marker in blocks:
+        if not heading or marker in blocks or any(re.match(r"### no-mistakes[a-z0-9-]*: ", line) for line in lines[1:]):
             fail(f"cannot read the {marker} block in the description, or it appears twice: the run stops here and a person repairs the description (rerunning /no-mistakes first can overwrite a FAIL)")
         verified = WIDE_SOURCES[marker].fullmatch(lines[1].strip()) if marker in WIDE_SOURCES and len(lines) > 1 else None
         blocks[marker] = (heading.group(1), verified.groups()[:-1] if verified else (), verified.group(verified.lastindex).strip() if verified else "")
