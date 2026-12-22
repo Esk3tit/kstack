@@ -201,7 +201,7 @@ Every post here goes the specialists' way (`$FE/SKILL.md` §8): print the comman
   finish, such as a lost database connection) stays out of the array and is named in the coverage report. Add the top-level
   `status` and `reason` only for a run that ends BLOCKED. The poster derives the verdict: FAIL when a layer or a round-trip case failed, else
   BLOCKED when either layer did not pass or the results carry `status`, else PASS, which needs both
-  layers' tested commits. The header's verdict, with any reason, is the run's status line.
+  layers' tested commits. Emit the header's verdict, with any reason, as the run's `NOMISTAKES_STATUS` line (§8).
   It splices an idempotent header (`<!-- no-mistakes:start/end -->`) into **both** PR bodies — overall
   status + `(FE · BE · round-trip)`, each layer's tested commit and the intent, the preview namespace / API host / DB branch, a clickable
   **Open the preview UI →** link (`preview.feUrl`, so a reviewer can open the running app without

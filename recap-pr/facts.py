@@ -404,11 +404,15 @@ def write(slug, pr, head, make_block, first=None):
     fail(f"the body kept changing or losing the facts block over {WRITE_ATTEMPTS} attempts; a bot is rewriting it, so rerun once it settles")
 
 
+def repo_slug(view):
+    return "/".join(view["url"].split("/")[3:5])
+
+
 def checks_mode(pr, head):
     view = pr_view(pr, "headRefOid,url")
     if not re.fullmatch(r"[0-9a-f]{40}", head) or head != view["headRefOid"]:
         fail(f"{head} is not the PR's live head {view['headRefOid']}: pass the full 40-character SHA of the current head")
-    slug = "/".join(view["url"].split("/")[3:5])
+    slug = repo_slug(view)
     rows = read_checks(slug, head)
     for row in rows:
         print("\t".join(re.sub(r"[\t\r\n]", " ", part) for part in row))
@@ -427,7 +431,7 @@ def main(argv):
     pr = int(args[0])
     view = pr_view(pr, "headRefOid,baseRefName,url")
     head, base = view["headRefOid"], view["baseRefName"]
-    slug = "/".join(view["url"].split("/")[3:5])
+    slug = repo_slug(view)
     top = git("rev-parse", "--show-toplevel")
     fetch_tracking(base)
     if run(["git", "cat-file", "-e", f"{head}^{{commit}}"], check=False).returncode != 0:

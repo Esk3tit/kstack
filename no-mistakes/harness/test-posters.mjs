@@ -366,7 +366,6 @@ test('an unknown marker is fine when --run-dir names the run', () => {
   assert.match(r.stdout, /pr_post=no-pr/);
 });
 
-// A gh that serves `body` as the PR's description and accepts every write, for checking a repost.
 function ghServing(home, body) {
   const bin = join(home, 'bin-body');
   mkdirSync(bin, { recursive: true });
@@ -384,15 +383,13 @@ exit 0
   return { PATH: `${bin}:${process.env.PATH}` };
 }
 
-// The one contract the three posters share. Each entry says where a poster reads its results, how a run
-// with these cases is written for it, and which file holds the PR description it would send.
-const caseList = (root) => ({
+const singleLayerContract = (root) => ({
   results: join(root, RUN, 'results.json'), body: join(root, RUN, 'pr-body.md'), args: ['--pr', '25', '--run', RUN, '--repo', REPO],
   write: (cases, blocked) => ({ revision: 'abc1234', cases, ...(blocked && { status: 'BLOCKED', gaps: ['indeterminate'] }) }),
 });
 const CONTRACT = {
-  evidence: { marker: 'no-mistakes-frontend', ...caseList('.no-mistakes') },
-  results: { marker: 'no-mistakes-backend', ...caseList('.no-mistakes-backend') },
+  evidence: { marker: 'no-mistakes-frontend', ...singleLayerContract('.no-mistakes') },
+  results: { marker: 'no-mistakes-backend', ...singleLayerContract('.no-mistakes-backend') },
   fullstack: { marker: 'no-mistakes', results: join('.no-mistakes', RUN, 'fullstack', 'results.json'),
     body: join('.no-mistakes', RUN, 'fullstack', 'pr-body-25.md'), args: ['--run', RUN],
     write: (cases, blocked) => ({ frontend: { repo: REPO, pr: 25, status: 'PASS', revision: 'abc1234' }, backend: { status: 'PASS', revision: 'def5678' },

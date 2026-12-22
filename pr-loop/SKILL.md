@@ -94,9 +94,9 @@ Done when `recap.html` exists beside the log, every PR body's "Behavior changes 
 
 ## 8. Merge by risk call
 
-Follow [MERGE.md](MERGE.md) for each PR whose block says `Merge-ready: yes`: in a repo that opts in, make its final head's risk call by the council's risk mode, merge it when the call says merge, and ask the user when it says ask.
+Follow [MERGE.md](MERGE.md) for each PR whose block says `Merge-ready: yes` or `yes, after <sibling PR> merges`: in a repo that opts in, make its final head's risk call by the council's risk mode, merge it when the call says merge, and ask the user when it says ask.
 
-Done when every block's `Merge` line is filled, every `Merge-ready: yes` PR in an opted-in repo is merged and reported or its question or blocker is with the user, and the blocks are handed back.
+Done when every block's `Merge` line is filled, every such PR in an opted-in repo is merged and reported or its question or blocker is with the user, and the blocks are handed back.
 
 ## When a PR merges
 
