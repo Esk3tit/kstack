@@ -21,6 +21,7 @@ Read the line and the floor doc from the base branch as just fetched (`git fetch
    - the PR's head is the final head the council rated, and its base branch and merge-base are the ones the loop reviewed against;
    - every check and status on that head finished green (`SUCCESS`, `NEUTRAL` or `SKIPPED`), deploys included; one still running is waited on (COMMENTS.md, **Waits**);
    - no unresolved thread or open review-body item (COMMENTS.md) remains, and `log.sh --check <head> <pr>` exits 0, so Spec read the current description;
+   - the description still holds every council table logged for this PR, the risk table included; a missing one is restored first, as `/pr`'s **Editing the body** says;
    - no person's review requests changes;
    - the PR has no conflicts, and the commits the base gained since the branch last took it in touch none of this PR's files.
 
