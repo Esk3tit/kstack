@@ -371,8 +371,10 @@ function ghServing(home, body) {
   const bin = join(home, 'bin-body');
   mkdirSync(bin, { recursive: true });
   writeFileSync(join(home, 'body.md'), body);
+  writeFileSync(join(home, 'view.json'), JSON.stringify({ body, headRefOid: 'abc1234' }));
   writeFileSync(join(bin, 'gh'), `#!/bin/sh
 case "$*" in
+  *"--json body,headRefOid"*) cat '${join(home, 'view.json')}' ;;
   *"--json body"*) cat '${join(home, 'body.md')}' ;;
   *"--json comments"*) echo '{"comments":[]}' ;;
   "pr comment"*) echo 'https://github.com/${REPO}/pull/25#issuecomment-1' ;;
@@ -382,16 +384,77 @@ exit 0
   return { PATH: `${bin}:${process.env.PATH}` };
 }
 
-const LITERAL_CASES = ['Save value ending in $&', "Save currency symbol '$'"];
+// The one contract the three posters share. Each entry says where a poster reads its results, how a run
+// with these cases is written for it, and which file holds the PR description it would send.
+const caseList = (root) => ({
+  results: join(root, RUN, 'results.json'), body: join(root, RUN, 'pr-body.md'), args: ['--pr', '25', '--run', RUN, '--repo', REPO],
+  write: (cases, blocked) => ({ revision: 'abc1234', cases, ...(blocked && { status: 'BLOCKED', gaps: ['indeterminate'] }) }),
+});
+const CONTRACT = {
+  evidence: { marker: 'no-mistakes-frontend', ...caseList('.no-mistakes') },
+  results: { marker: 'no-mistakes-backend', ...caseList('.no-mistakes-backend') },
+  fullstack: { marker: 'no-mistakes', results: join('.no-mistakes', RUN, 'fullstack', 'results.json'),
+    body: join('.no-mistakes', RUN, 'fullstack', 'pr-body-25.md'), args: ['--run', RUN],
+    write: (cases, blocked) => ({ frontend: { repo: REPO, pr: 25, status: 'PASS', revision: 'abc1234' }, backend: { status: 'PASS', revision: 'def5678' },
+      roundtrip: cases, ...(blocked && { status: 'BLOCKED', reason: 'indeterminate' }) }) },
+};
+// [each case's pass, the run marked BLOCKED, the verdict posted]
+const VERDICTS = [
+  [[true, true, true], false, 'PASS'],
+  [[true, false, true], false, 'FAIL'],
+  [[true, true, true], true, 'BLOCKED'],
+  [[true, false, true], true, 'FAIL'],
+  [[], true, 'BLOCKED'],
+];
+const REFUSED = {
+  'a declared verdict': (c) => ({ ...c.write([{ name: 'a', pass: true }]), status: 'PASS' }),
+  'a lower-case status': (c) => ({ ...c.write([{ name: 'a', pass: true }]), status: 'blocked' }),
+  'a case with no pass': (c) => c.write([{ name: 'a' }]),
+  'a case whose pass is text': (c) => c.write([{ name: 'a', pass: 'false' }]),
+  'a PASS with no tested commit': (c) => ({ ...c.write([{ name: 'a', pass: true }]), revision: undefined, backend: { status: 'PASS' } }),
+};
 
-function assertReposted(body, verdictMarker) {
-  assert.doesNotMatch(body, /FAIL/);
-  assert.equal(body.split(verdictMarker).length, 2);
-  assert.equal(body.split('<!-- facts:start -->').length, 2);
-  for (const name of LITERAL_CASES) assert.ok(body.includes(`${name} |`) || body.includes(`${name}\n`), name);
+for (const [name, c] of Object.entries(CONTRACT)) {
+  const post = (results, body = '') => {
+    const { home } = sandbox();
+    const project = join(home, 'project');
+    config(project);
+    mkdirSync(dirname(join(home, c.results)), { recursive: true });
+    writeFileSync(join(home, c.results), JSON.stringify(results));
+    const r = node(POSTERS[name], c.args, { home, cwd: project, env: ghServing(home, body) });
+    return { r, sent: () => readFileSync(join(home, c.body), 'utf8') };
+  };
+
+  test(`the ${name} poster posts FAIL for a failed case, else BLOCKED for a blocked run, else PASS`, () => {
+    for (const [passes, blocked, verdict] of VERDICTS) {
+      const { r, sent } = post(c.write(passes.map((pass, i) => ({ name: `case ${i}`, pass })), blocked));
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(sent(), new RegExp(`^### ${c.marker}: \\S+ ${verdict}\\b`, 'm'), `${JSON.stringify(passes)} blocked=${blocked}`);
+    }
+  });
+
+  test(`the ${name} poster refuses results that state a verdict or leave one unclear`, () => {
+    for (const [what, results] of Object.entries(REFUSED)) {
+      const { r } = post(results(c));
+      assert.equal(r.status, 1, what);
+      assert.match(r.stderr, /results/, what);
+    }
+  });
+
+  test(`a second ${name} post replaces the old block and keeps every case name literal`, () => {
+    const end = `<!-- ${c.marker}:end -->`;
+    const names = ['Save value ending in $&', "Save currency symbol '$'", `x ${end} y`];
+    const old = `<!-- ${c.marker}:start -->\n### ${c.marker}: ❌ FAIL\n${end}\n\nIntro\n\n<!-- facts:start -->\nfacts\n<!-- facts:end -->`;
+    const { r, sent } = post(c.write(names.map((n) => ({ name: n, pass: true }))), old);
+    assert.equal(r.status, 0, r.stderr);
+    const body = sent();
+    assert.doesNotMatch(body, /FAIL/);
+    assert.equal(body.split(end).length, 2);
+    assert.ok(body.endsWith(`${end}\n\nIntro\n\n<!-- facts:start -->\nfacts\n<!-- facts:end -->`));
+    for (const n of names.slice(0, 2)) assert.ok(body.includes(n), n);
+    assert.ok(body.includes(`x &lt;!-- ${c.marker}:end --> y`));
+  });
 }
-
-const OLD_BODY = (name) => `<!-- ${name}:start -->\n### ${name}: ❌ FAIL\n<!-- ${name}:end -->\n\nIntro\n\n<!-- facts:start -->\nfacts\n<!-- facts:end -->`;
 
 function fullstackSummary(home, work, name, results) {
   const dir = join(home, `fs-${name}`);
@@ -421,53 +484,6 @@ test('a fullstack results value cannot close the header block early', () => {
   assert.equal(out.split('<!-- no-mistakes:end -->').length, 2);
   assert.match(out, /x &lt;!-- no-mistakes:end --> y/);
   assert.ok(out.trimEnd().endsWith('<!-- no-mistakes:end -->'));
-});
-
-test('a second fullstack post replaces the old header and keeps every case name literal', () => {
-  const { home, work } = sandbox();
-  const env = ghServing(home, OLD_BODY('no-mistakes'));
-  const dir = join(home, 'fs-second-post');
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'results.json'), JSON.stringify({
-    frontend: { repo: REPO, pr: 7, status: 'PASS', revision: 'abc1234' }, backend: { status: 'PASS', revision: 'def5678' },
-    roundtrip: LITERAL_CASES.map((name) => ({ name, pass: true })),
-  }));
-  const r = node(POSTERS.fullstack, ['--results', join(dir, 'results.json')], { home, cwd: work, env });
-  assert.equal(r.status, 0, r.stderr);
-  assertReposted(readFileSync(join(dir, 'pr-body-7.md'), 'utf8'), '<!-- no-mistakes:end -->');
-});
-
-test('a second backend post replaces the old block and keeps every case name literal', () => {
-  const { home } = sandbox();
-  const project = join(home, 'project');
-  config(project);
-  const dir = join(home, '.no-mistakes-backend', RUN);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'results.json'), JSON.stringify({
-    revision: 'abc1234', cases: [...LITERAL_CASES, 'x <!-- no-mistakes-backend:end --> y'].map((name) => ({ name, pass: true })),
-  }));
-  const r = node(POSTERS.results, ['--pr', '25', '--run', RUN, '--repo', REPO], { home, cwd: project, env: ghServing(home, OLD_BODY('no-mistakes-backend')) });
-  assert.equal(r.status, 0, r.stderr);
-  const body = readFileSync(join(dir, 'pr-body.md'), 'utf8');
-  assertReposted(body, '<!-- no-mistakes-backend:end -->');
-  assert.match(body, /x &lt;!-- no-mistakes-backend:end --> y/);
-});
-
-test('a backend run marked BLOCKED posts BLOCKED, and a failed case still posts FAIL', () => {
-  const { home } = sandbox();
-  const project = join(home, 'project');
-  config(project);
-  const dir = join(home, '.no-mistakes-backend', RUN);
-  mkdirSync(dir, { recursive: true });
-  const verdict = (results) => {
-    writeFileSync(join(dir, 'results.json'), JSON.stringify({ revision: 'abc1234', ...results }));
-    const r = node(POSTERS.results, ['--pr', '25', '--run', RUN, '--repo', REPO], { home, cwd: project, env: ghServing(home, '') });
-    assert.equal(r.status, 0, r.stderr);
-    return readFileSync(join(dir, 'pr-body.md'), 'utf8').match(/### no-mistakes-backend: (.+)/)[1];
-  };
-  assert.equal(verdict({ cases: [{ name: 'create', pass: true }] }), '✅ PASS');
-  assert.equal(verdict({ status: 'BLOCKED', cases: [{ name: 'create', pass: true }] }), 'BLOCKED');
-  assert.equal(verdict({ status: 'BLOCKED', cases: [{ name: 'create', pass: false }] }), '❌ FAIL');
 });
 
 test('the fullstack verdict comes from its layers and cases, never a declared one', () => {

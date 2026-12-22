@@ -81,6 +81,13 @@ catch (e) { die(`could not parse results json: ${e.message}`); }
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 if (!isObject(results) || (results.cases != null && !(Array.isArray(results.cases) && results.cases.every(isObject))))
   die('results json must be an object whose cases are a list of objects');
+const cases = Array.isArray(results.cases) ? results.cases : [];
+if (results.status != null && results.status !== 'BLOCKED') die('results.status only takes "BLOCKED"; PASS/FAIL come from the cases');
+const blocked = results.status === 'BLOCKED';
+if ((!cases.length && !blocked) || cases.some((c) => typeof c.pass !== 'boolean'))
+  die('results.cases must be non-empty (unless BLOCKED), each with a boolean "pass"');
+const status = cases.some((c) => !c.pass) ? 'FAIL' : blocked ? 'BLOCKED' : 'PASS';
+if (status === 'PASS' && !/^[0-9a-f]{7,40}\b/i.test(String(results.revision ?? ''))) die('a PASS needs results.revision to start with the tested commit SHA');
 
 // A plain-command post runs without load-config's exports, so it loads the config itself.
 const selectedConfig = arg('config') || process.env.NM_CONFIG_PATH;
@@ -92,13 +99,6 @@ if (configError) console.error(`[post-results] ${configError}; nothing is posted
 const configWords = loaded.path ? ['--config', resolve(loaded.path)] : [];
 
 // --- Build the two surfaces. ------------------------------------------------
-function overallStatus() {
-  const cases = Array.isArray(results.cases) ? results.cases : [];
-  if (cases.some((c) => c.pass === false)) return 'FAIL';
-  return results.status ? String(results.status).toUpperCase() : 'PASS';
-}
-
-const cases = Array.isArray(results.cases) ? results.cases : [];
 // Escape the backslash FIRST, then the pipe — else a literal `\|` in input leaves
 // the pipe unescaped and breaks the markdown table cell.
 const esc = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
@@ -132,8 +132,7 @@ function dbCell(c) {
 
 // COMPACT BODY BLOCK: status + endpoint-case table only.
 function buildBodyBlock(evidenceUrl) {
-  const status = overallStatus();
-  const badge = status === 'PASS' ? '✅ PASS' : status === 'FAIL' ? '❌ FAIL' : status;
+  const badge = { PASS: '✅ PASS', FAIL: '❌ FAIL', BLOCKED: '⛔ BLOCKED' }[status];
   const lines = [];
   lines.push(`### no-mistakes-backend: ${badge}`);
   lines.push(`**Revision:** \`${results.revision ?? 'unknown'}\`  ·  **DB target:** \`${results.dbTarget ?? 'unknown'}\`  ·  **Intent:** ${results.intentSource ?? 'unknown'}`);
