@@ -184,12 +184,12 @@ catch (e) { die(`results do not render: ${e.message}`); }
 
 // --- No-PR path: persist both surfaces locally. -----------------------------
 const summaryFile = join(runDir, 'summary.md');
-function persistAndExit(status, evidenceUrl = null) {
+function persistAndExit(prPost, evidenceUrl = null) {
   try { writeFileSync(summaryFile, `${buildBodyBlock(evidenceUrl)}\n\n${evidenceBody}`); }
   catch (e) { console.error(`[post-results] could not write ${summaryFile}: ${e.message}`); }
-  console.log(`pr_post=${status}`);
+  console.log(`pr_post=${prPost}`);
   console.log(`summary_file=${summaryFile}`);
-  process.exit(status === 'ok' ? 0 : 1);
+  process.exit(prPost === 'ok' ? 0 : 1);
 }
 
 if (configError) persistAndExit('failed');

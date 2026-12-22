@@ -256,5 +256,5 @@ be trusted.
   — couldn't route, run, or trust the run; state what's needed. (`needs-config` = no/invalid
   `.no-mistakes.json` resolved; see `no-mistakes/config/README.md` + `no-mistakes/config/examples/*`.)
 
-**Always also report PR-post outcome, separable from the verdict:** posting failure still emits the real
-`PASS`/`FAIL` plus `pr_post=...`, evidence kept locally. For fullstack, surfaces each layer's status.
+**Always also report PR-post outcome, separable from the verdict:** posting failure still emits the run's
+verdict unchanged (`PASS`, `FAIL`, or `BLOCKED` with its reason) plus `pr_post=...`, evidence kept locally. For fullstack, surfaces each layer's status.

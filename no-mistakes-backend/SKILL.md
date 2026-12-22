@@ -378,5 +378,5 @@ number (default: current branch's PR).
   - `required-case-unverified` = an author-required case couldn't be verified.
 
 **Always also report PR-post outcome, separable from the verdict:** if verification ran but posting
-fails (no PR, `gh` denied, comment error), still emit the real `PASS`/`FAIL` plus `pr_post=failed` or
+fails (no PR, `gh` denied, comment error), still emit the run's verdict unchanged (`PASS`, `FAIL`, or `BLOCKED` with its reason) plus `pr_post=failed` or
 `pr_post=no-pr`, and keep evidence locally — the result is never downgraded because posting failed.

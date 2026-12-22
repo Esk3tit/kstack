@@ -204,12 +204,12 @@ if (printing) printCommand([...(pr ? ['--pr', pr] : []), '--run', run, ...(repo 
   ...(marker === 'no-mistakes-frontend' ? [] : ['--marker', marker])]);
 
 const summaryFile = join(runDir, 'summary.md');
-function persistAndExit(status, ctx = {}) {
+function persistAndExit(prPost, ctx = {}) {
   const parts = [buildBodyBlock(ctx)];
   if (galleryBody) parts.push(galleryBody);
   try { writeFileSync(summaryFile, parts.join('\n\n')); }
   catch (e) { console.error(`[post-evidence] could not write ${summaryFile}: ${e.message}`); }
-  console.log(`pr_post=${status}`);
+  console.log(`pr_post=${prPost}`);
   console.log(`summary_file=${summaryFile}`);
   process.exit(1);
 }
