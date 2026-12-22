@@ -137,7 +137,7 @@ Done when the round has started or the run has exited `PAUSED`.
    git fetch origin <base> --quiet
    ```
 
-   Confirm `~/.claude/skills/recap-pr/log.sh --rounds` exits 0 (on exit 1, settle the round it names, **Round rows**) and take this round's number from its `next round`. Under `--until-converged`, pick this iteration's round scope, which may end the loop, and run the **Design pause** check (Round scope). Then log the round's dispatch row (**Round rows**); inside T3, log it once `delegate_task` returns the task id (**Inside T3 Code**).
+   Confirm `~/.claude/skills/recap-pr/log.sh --rounds` exits 0 (on exit 1, settle the round it names, **Round rows**) and take this round's number from its `next round`. Under `--until-converged`, pick this iteration's round scope, which may end the loop, and run the **Design pause** check (Round scope); in every other mode, run that check's step 1 alone. Then log the round's dispatch row (**Round rows**); inside T3, log it once `delegate_task` returns the task id (**Inside T3 Code**).
 
    **b. Run the review call** from the Reviewer section with this focus text, plus, under `--until-converged`, the round's scope and focus lines from **Round scope**:
    ```bash
@@ -193,7 +193,7 @@ Done when the round has started or the run has exited `PAUSED`.
 3. **Exit conditions:** an exit after a round's dispatch row first logs that round's row, or its dropped row (**Round rows**).
    - `STATUS=CLEAN` — the reviewer returned zero findings, or every remaining finding was rejected or left `open` for the user. Under `--until-converged`: Round scope rule 3's convergence.
    - `STATUS=MAX_ITERATIONS` — hit cap with real findings remaining; print remaining findings for human review and DO NOT push.
-   - `STATUS=PAUSED` — under `--until-converged`, the **Design pause** check stopped the run; DO NOT push.
+   - `STATUS=PAUSED` — the **Design pause** check, or a repo's fix limit the council left to the user, stopped the run; DO NOT push.
    - `STATUS=FAIL ERROR="..."` — reviewer error (non-zero exit with no review output / auth failure / unparseable review), lint/test failure, or merge conflict; DO NOT push.
 
 4. **Post-loop push (only on `STATUS=CLEAN`):**
