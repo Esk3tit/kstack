@@ -134,7 +134,6 @@ function buildBodyBlock(evidenceUrl) {
   const status = overallStatus();
   const badge = status === 'PASS' ? '✅ PASS' : status === 'FAIL' ? '❌ FAIL' : status;
   const lines = [];
-  lines.push(MARKER_START);
   lines.push(`### no-mistakes-backend: ${badge}`);
   lines.push(`**Revision:** \`${results.revision ?? 'unknown'}\`  ·  **DB target:** \`${results.dbTarget ?? 'unknown'}\`  ·  **Intent:** ${results.intentSource ?? 'unknown'}`);
   lines.push('');
@@ -145,8 +144,7 @@ function buildBodyBlock(evidenceUrl) {
   }
   lines.push('');
   if (evidenceUrl) lines.push(`🧾 **Full request / response / SQL evidence →** ${evidenceUrl}`);
-  lines.push(MARKER_END);
-  return lines.join('\n');
+  return `${MARKER_START}\n${lines.join('\n').replace(/<!--/g, '&lt;!--')}\n${MARKER_END}`;
 }
 
 // EVIDENCE COMMENT: per-case request + response + DB read-after-write in <details>.
@@ -174,7 +172,7 @@ function buildEvidence() {
 
 function spliceIntoBody(currentBody, block) {
   const body = currentBody || '';
-  if (MARKER_REGION.test(body)) return body.replace(MARKER_REGION, block);
+  if (MARKER_REGION.test(body)) return body.replace(MARKER_REGION, () => block);
   return body ? `${block}\n\n${body}` : block;
 }
 
