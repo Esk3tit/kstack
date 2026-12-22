@@ -1,6 +1,6 @@
 ---
 name: council
-description: Council of three models from three providers, read-only, in parallel. Use to settle a design question (codexloop's design pause, a repo's limit on fixes to one class of defect, or when the user says council) or to rate a PR's merge risk for pr-loop's step 8.
+description: Council of three models from three providers, read-only, in parallel. Use to settle a design question (codexloop's design pause, a repo's limit on fixes to one class of defect, or when the user says council) or to make a PR's risk call (one-way or two-way door) for pr-loop's step 8.
 ---
 
 # Council
@@ -8,7 +8,7 @@ description: Council of three models from three providers, read-only, in paralle
 Three read-only **voices**, one model from each of three providers, answer one question in parallel and in rounds. Two modes, each in its own file:
 
 - **Decision mode** ([DECISION.md](DECISION.md)) settles a design question, and you are its fourth voice.
-- **Risk mode** ([RISK.md](RISK.md)) rates a PR's final head low, medium or high.
+- **Risk mode** ([RISK.md](RISK.md)) makes the door calls on a PR's final head and turns them into a risk call: merge, or ask the user.
 
 ## Voices
 
@@ -37,7 +37,7 @@ Done when every voice has answered or is `no answer`, and every claim in the ans
 
 ## Recording
 
-- **Decision log.** One row per council once its outcome is settled, by `~/.claude/skills/recap-pr/LEDGER.md`: `phase council`, `source council`, `asked yes` when the user called the council and `no` otherwise, the outcome as `decision`, each voice's position or tier in a few words as `why`, evidence `head <sha>, rounds <n>`, and result `accepted`, or `open` for a decision left to the user. A risk rating is `accepted` at every tier: a high one's merge question lives in pr-loop step 8's question and hand-back, not in the PR's open questions.
+- **Decision log.** One row per council once its outcome is settled, by `~/.claude/skills/recap-pr/LEDGER.md`: `phase council`, `source council`, `asked yes` when the user called the council and `no` otherwise, the outcome as `decision`, each voice's position or tier in a few words as `why`, evidence `head <sha>, rounds <n>`, and result `accepted`, or `open` for a decision left to the user. A risk call is `accepted` whether it says merge or ask: an ask's question lives in pr-loop step 8's question and hand-back, not in the PR's open questions.
 - **PR description.** Each council adds a table under a `## Council` heading between `<!-- council:start -->` and `<!-- council:end -->`, newest last, editing the body as `/pr`'s **Editing the body** says, so a bot writing back an older copy doesn't drop the table unseen; `log.sh` leaves that block out of the body hash, so adding a table never stales Spec's read. Write `no answer` for a voice that gave none; every cell comes from an answer. A council held before the PR exists goes into the body when the PR opens.
 
 ```markdown
@@ -53,12 +53,13 @@ Design pause on the upload queue · 2 rounds · consensus
 | Gemini 4 Neon | one queue | agrees |
 | Running agent | one queue | agrees |
 
-Risk on 1a2b3c4 · tier medium (no rule; median)
+Risk call on 1a2b3c4 · merge (all two-way)
 
-| Voice | Rule | Tier | Reason |
+| Voice | Door | Why | Blast radius |
 | --- | --- | --- | --- |
-| GPT 6.3 Astra | none | medium | changes when uploads retry; a revert restores it |
-| Fable 5.2 | none | low | no stored data changes shape |
-| Gemini 4 Neon | none | medium | users see failures sooner |
+| GPT 6.3 Astra | two-way | a revert restores the old retry timing; nothing is stored | upload retries |
+| Fable 5.2 | two-way | no stored data changes shape | upload retries |
+| Gemini 4 Neon | two-way | only in-memory retry state changes | users see failures sooner |
+| Running agent | two-way | the diff writes nothing outside the request | upload retries |
 <!-- council:end -->
 ```

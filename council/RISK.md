@@ -1,37 +1,39 @@
 # Risk mode
 
-Read this when pr-loop's step 8 rates a PR's final head before merging it. The tier decides who merges: low and medium merge on their own, high goes to the user.
+Read this when pr-loop's step 8 makes the **risk call** on a PR's final head: **merge**, and pr-loop merges it, or **ask**, and the user decides.
+
+## Doors
+
+- A **two-way door** is cheap to walk back: reverting the merge commit undoes the change, including everything it did while it was live.
+- A **one-way door** can't be walked back: a destructive migration, deleted data, data shown to the wrong person, a secret sent out, money charged, emails sent, something published that others rely on. Rolling back a commit won't unsend a batch of emails, and a flagged rollout stays two-way only until the first write lands in the new format.
+- The **blast radius** is what breaks if the change is wrong: a layout, an API's consumers, a sign-in flow.
+
+The **door call** is one-way or two-way, from this definition and the repo's own always-one-way list. A PR description's Merge Danger line is the author's door call: a claim to check, and most suspect when it says two-way with a small blast radius. The diff often hides whether a change can be undone; the ticket or spec shows it.
 
 ## The repo's risk doc
 
 Each opted-in repo keeps a **risk doc** (`docs/agents/risk.md`, linked from its opt-in line, `~/.agents/skills/pr-loop/MERGE.md`, **Opting in**) in two sections:
 
-- **Floors:** paths only, deliberately incomplete. A changed file whose path matches one is high, with no judgement and no council.
-- **Always-high rules:** about four rules, each with one example and marked "examples, not a list". A change that a voice judges to fall under one is high.
-
-Every repo also carries these always-high rules, whether or not its doc repeats them:
-
-- **Data access:** who may see or change data, such as sign-in, permissions, or a production migration or schema change.
-- **Secrets:** how a secret is read, logged or sent.
-- **Legal and consent:** what a visitor is told legally, or what is recorded against their choice, such as the Terms or a cookie setting.
-- **Money:** payments and billing.
-- **Releases and gates:** a release or version bump, and what CI runs or lets pass, including this skill, the pr-loop skill and the risk doc itself.
+- **Floors:** paths only, where essentially every change is one-way: migration folders, and the risk call's own machinery, which a change could use to let one-way doors through unseen: the risk doc, the agent doc holding the opt-in line, and the CI workflows the merge gate trusts.
+- **Always one-way:** the changes this repo always treats as one-way, each with one example, marked "examples, not a list", such as a schema change, anything that emails users, or a change to what a visitor consents to.
 
 ## Floors
 
-Before the council, match every changed path, both sides of a rename (`git diff --no-renames --name-only <merge-base> <head>`), against the risk doc's floors. A match skips the council: the tier is high, its reason names the floor and the file, and its table is the heading line alone (`Risk on <sha> · tier high (floor: <path>)`).
+Before the council, match every changed path, both sides of a rename (`git diff --no-renames --name-only <merge-base> <head>`), against the risk doc's floors. A match skips the council: the call is **ask**, its reason names the floor and the file, and its table is the heading line alone (`Risk call on <sha> · ask (floor: <path>)`).
 
 ## The question
 
-Brief each voice ([SKILL.md](SKILL.md), **Voices**) with the whole change, the diff (`git diff <merge-base> <head>`), the ticket, the PR description and the hand-back block, and with the always-high rules: the risk doc's section and the list above. Ask:
+Brief each voice ([SKILL.md](SKILL.md), **Voices**) with the ticket or spec, the diff (`git diff <merge-base> <head>`), the PR description, the hand-back block, this file's **Doors** and the risk doc's **Always one-way** section. Ask:
 
-> First, does any part of this change fall under one of the always-high rules? Judge by what the change does, wherever it sits. Then rate its merge risk by what a user meets if it is wrong, judging the whole change rather than which paths it touches. **Low:** a mistake shows at once and a revert undoes all of it (copy, styling, docs, tests, internal tooling). **Medium:** it changes behaviour users rely on, and a revert still undoes all of it. **High:** a mistake can lose or corrupt data, cost money, expose private data, lock someone out, or look right while being wrong; or a revert would not undo it, such as data written in a new shape. Answer with three lines: `Rule: <the rule and the hunk it covers> | none`, `Tier: low|medium|high` and `Reason: <one line>`.
+> Make the door call on this change, judging what it does when it runs, wherever it sits; the description's Merge Danger line is the author's claim, not a finding. Answer with three lines: `Door: one-way | two-way`, `Why: <the definition clause or the always-one-way entry it meets, and the hunk; or why a revert undoes all of it>`, and `Blast radius: <what breaks if it is wrong>`.
 
-## The tier
+Make your own door call the same way before reading theirs. Check each claim ([SKILL.md](SKILL.md), **A round**): a door call that rests on a false claim counts as `no answer`.
 
-One round, then the first that applies:
+## The call
 
-1. **A rule fires** when any one voice, or you, names a rule: the tier is high, and its reason names the rule, the hunk and who named it. Its claim is checked like any other ([SKILL.md](SKILL.md), **A round**), so a rule resting on a false claim does not fire.
-2. **Otherwise the median** of the three voices' tiers, with `no answer` counted as high, so a missing voice never lowers it. Its reason is the reason of a voice that gave the median tier, or, when only missing answers make the median, `no answer from <voices>`.
+One round, then this rule turns the door calls into the risk call:
 
-Done when the tier and its one-line reason are logged and in the PR's council table ([SKILL.md](SKILL.md), **Recording**), with each voice's rule line.
+- **Ask** when any voice, or you, calls one-way, or any voice is `no answer`. The reason names who called one-way and why, or which voices gave no answer.
+- **Merge** when all three voices, and you, call two-way. The reason is the blast radius, in a few words.
+
+Done when the call and its reason are logged and in the PR's council table ([SKILL.md](SKILL.md), **Recording**), with each voice's door, why and blast radius.

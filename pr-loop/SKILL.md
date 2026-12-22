@@ -6,7 +6,7 @@ description: Take an authorized finished branch or PR to merge-ready through rev
 
 # /pr-loop
 
-Run the whole pre-merge loop on the current branch, and on the same-named branch in any sibling repo the change spans, without stopping to ask; a change that spans repos reads [CROSS-REPO.md](CROSS-REPO.md) before step 1. In Codex, read and follow `~/.codex/prompts/codexloop.md` for `/codexloop`, since Codex does not execute prompts itself. The user is away; the recap at the end is how they audit the run, so write each decision to the decision log as it is made (`~/.claude/skills/recap-pr/LEDGER.md`), and pass every change accepted from any reviewer through LEDGER's mechanism rule and, in text an agent follows, through `~/.agents/skills/writing-for-agents/SKILL.md`, taking the finding's substance rather than the reviewer's phrasing. The run ends with a hand-back (step 7's block for each PR). Merging is the user's call, except in a repo that opts in to step 8, where it is theirs only for a high-risk PR.
+Run the whole pre-merge loop on the current branch, and on the same-named branch in any sibling repo the change spans, without stopping to ask; a change that spans repos reads [CROSS-REPO.md](CROSS-REPO.md) before step 1. In Codex, read and follow `~/.codex/prompts/codexloop.md` for `/codexloop`, since Codex does not execute prompts itself. The user is away; the recap at the end is how they audit the run, so write each decision to the decision log as it is made (`~/.claude/skills/recap-pr/LEDGER.md`), and pass every change accepted from any reviewer through LEDGER's mechanism rule and, in text an agent follows, through `~/.agents/skills/writing-for-agents/SKILL.md`, taking the finding's substance rather than the reviewer's phrasing. The run ends with a hand-back (step 7's block for each PR). Merging is the user's call, except in a repo that opts in to step 8, where it is theirs only when the risk call says ask.
 
 ## Review order
 
@@ -83,7 +83,7 @@ Open findings: <none | each one>
 CI on this head: <each check and its conclusion from the facts block, with test counts where the repo's facts give them; a check that passed on a re-run, with its cause or `cause unknown`: which>
 App evidence: <taken on <sha> | skipped: reason>
 Merge-ready: <yes | yes, after <sibling PR> merges | no: what blocks it>
-Merge: <merged <merge sha>, risk <tier>: <reason> | your call: risk high: <reason> | your call: <a gate blocker> | your call: repo not opted in | not ready>
+Merge: <merged <merge sha>: <the risk call's reason> | your call: <the risk call's reason> | your call: <a gate blocker> | your call: repo not opted in | not ready>
 ```
 
 Step 8 fills the `Merge` line, and brings `CI on this head` up to its gate's last read when it read one; then hand back the blocks.
@@ -94,7 +94,7 @@ Done when `recap.html` exists beside the log, every PR body's "Behavior changes 
 
 ## 8. Merge by risk
 
-Follow [MERGE.md](MERGE.md) for each PR whose block says `Merge-ready: yes`: in a repo that opts in, rate its final head by the council's risk mode, merge a low or medium one, and ask the user about a high one.
+Follow [MERGE.md](MERGE.md) for each PR whose block says `Merge-ready: yes`: in a repo that opts in, make its final head's risk call by the council's risk mode, merge it when the call says merge, and ask the user when it says ask.
 
 Done when every block's `Merge` line is filled, every `Merge-ready: yes` PR in an opted-in repo is merged and reported or its question or blocker is with the user, and the blocks are handed back.
 
