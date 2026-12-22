@@ -1,5 +1,5 @@
-// Checks the posters' --run and --print-command modes without touching GitHub: a real post either has
-// no --pr or runs with PATH=/nonexistent, so nothing reaches gh. Run: node --test no-mistakes/harness/test-posters.mjs
+// Checks the posters without touching GitHub: a post has no --pr, runs with PATH=/nonexistent, or finds
+// a local stand-in for gh first on PATH. Run: node --test no-mistakes/harness/test-posters.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
