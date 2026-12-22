@@ -12,7 +12,7 @@ From the second round on, the brief also carries every position from the last ro
 
 ## Consensus
 
-**Consensus** is every answering voice, you included, backing one design in substance: the same root cause and the same lever, with details settled by the simpler. It needs at least two of the three voices answering. Rounds run until consensus or the end of round 3, the cap.
+**Consensus** is every answering voice, you included, backing one design in substance: the same root cause and the same lever, with details settled by the simpler. It needs at least two of the three voices answering, and a voice that is `no answer` for a false claim gets the next round, with the mark, before consensus is called. Rounds run until consensus or the end of round 3, the cap.
 
 ## Outcome
 

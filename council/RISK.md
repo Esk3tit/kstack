@@ -19,7 +19,7 @@ Each opted-in repo keeps a **risk doc** (`docs/agents/risk.md`, linked from its 
 
 ## Floors
 
-Before the council, match every changed path, both sides of a rename (`git diff --no-renames --name-only <merge-base> <head>`), against the risk doc's floors. A match skips the council: the call is **ask**, its effect names the floor and the file, and its table is the heading line alone (`Risk call on <sha> · ask (floor: <path>)`).
+Before the council, match every changed path, both sides of a rename (`git diff --no-renames --name-only <merge-base> <head>`), against the risk doc's floors and against two that hold whether or not it lists them: the risk doc itself and the agent doc holding the opt-in line. A match skips the council: the call is **ask**, its effect names the floor and the file, and its table is the heading line alone (`Risk call on <sha> · ask (floor: <path>)`).
 
 ## The question
 
@@ -27,16 +27,11 @@ Brief each voice ([SKILL.md](SKILL.md), **Voices**) with the ticket or spec, the
 
 > After a revert and a redeploy, what stays changed? Judge what the change does when it runs, wherever it sits; the description's Merge Danger line is the author's claim, not a finding. Answer with two lines. `Door:` one of `one-way: <the concrete lasting effect> (<the risk doc's category, or new>)`, `two-way: <what a revert restores>`, or `can't tell: <the question that would settle it>`. `Blast radius: contained | wide: <what breaks if it is wrong>`.
 
-Make your own call the same way before reading theirs, and check each claim ([SKILL.md](SKILL.md), **A round**). A one-way vote counts only with a concrete lasting effect; a worry that names none, such as an edge case the review loop found, goes to the decision log as the loop's, never to the user. For each `can't tell`, investigate its question once (read the code, run it) and put what you found to that voice; one still `can't tell` counts as one-way, its effect the open question. A voice with `no answer` counts as `can't tell`, unresolved.
+Make your own call the same way before reading theirs, and check each claim ([SKILL.md](SKILL.md), **A round**). A one-way vote counts only with a concrete lasting effect; a worry that names none, such as a bug in an edge case, is a review finding (`~/.agents/skills/pr-loop/TRIAGE.md`), never a door vote. For each `can't tell`, investigate its question once (read the code, run it) and put what you found to that voice; one still `can't tell` counts as one-way, its effect the open question. A voice with `no answer` counts as `can't tell`, unresolved.
 
 ## The call
 
 - **Ask** when any one counted vote, yours included, is one-way. The question names the lasting effect, the safeguard that would let it be undone or survived (a backup of the library before its format changes), and asks approve or hold.
-- **Merge** otherwise, with the widest blast radius any vote named: **contained** or **wide** ([MERGE.md](../pr-loop/MERGE.md), item 4, says how each is checked and announced).
+- **Merge** otherwise, with the widest blast radius any vote named: **contained** or **wide** ([MERGE.md](../pr-loop/MERGE.md), items 4 and 5, say how each is checked and announced).
 
 Done when the call, its effect or blast radius, and its reason are logged and in the PR's council table ([SKILL.md](SKILL.md), **Recording**), with each voice's door and blast radius.
-
-## Learning
-
-Every miss (a merge whose effect outlived its revert), near-miss (one caught after merging) and false hold (an ask the user approved as two-way) becomes an example in the repo's risk doc: a one-way example under its category, or a two-way counter-example. Propose it as its own PR; the risk doc is a floor, so the user approves it.
-The user audits a sample of auto-merges from their report lines; what that turns up counts here too.

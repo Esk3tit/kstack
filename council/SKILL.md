@@ -12,7 +12,7 @@ Three read-only **voices**, one model from each of three providers, answer one q
 
 ## Voices
 
-Each voice is pinned as CLAUDE.md, **Picking the right models**, pins it, and runs read-only; the owner has approved Fable as a council voice in both modes:
+Each voice is pinned to its target below and briefed to change nothing; the owner has approved Fable as a council voice in both modes:
 
 | voice | `delegate_task` `target` |
 |---|---|
@@ -33,7 +33,7 @@ A voice sees only its brief, so the brief carries the whole question: the repo p
 3. As each answer lands, check every fact it relies on against the code: read the file, run the command. Mark each claim `verified` or `false: <what the code shows>`. An answer whose conclusion rests on a false claim counts as `no answer: rests on <the claim>`. Edit nothing in the repo until the round ends.
 4. A voice that fails before the deadline is dispatched once more if time remains. At the deadline, stop what is still running with the tool that started it (`task_cancel` for a `delegate_task`, the native tool's own stop for a native child) and record each voice without an answer as `no answer: <reason>`.
 
-Done when every voice has answered or is `no answer`, and every claim in the answers is marked.
+Done when every voice has answered or is `no answer`, every claim in the answers is marked, and `git status` shows no change a voice made.
 
 ## Recording
 
