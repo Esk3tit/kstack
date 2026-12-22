@@ -1,6 +1,6 @@
 # Merging by risk
 
-Read this at SKILL.md's step 8, in a repo that opts in.
+Read this at SKILL.md's step 8.
 
 ## Opting in
 
@@ -10,20 +10,21 @@ A repo opts in with this line in its `AGENTS.md` or `CLAUDE.md`, linking its **f
 Auto-merge: on. pr-loop merges a low- or medium-risk PR itself; risk floors are in [docs/agents/risk.md](docs/agents/risk.md).
 ```
 
-With no such line, step 8 is skipped and the user merges.
+Read the line and the floor doc from the base branch as just fetched (`git fetch origin <base>`, then `git show origin/<base>:<path>`), never from the PR's checkout: the owner's latest word governs, and a PR cannot opt itself in. With no such line there, step 8 is skipped and the user merges.
 
 ## Steps
 
-1. **Rate.** Take each PR whose step 7 block says `Merge-ready: yes`, or `yes, after <sibling PR> merges` with the sibling in this set. Rate its final head by the council's risk mode (`~/.agents/skills/council/RISK.md`). A cross-repo set merges whole or not at all: one high PR makes the set high.
+1. **Rate.** Take the PRs whose step 7 blocks say `Merge-ready: yes`, or `yes, after <sibling PR> merges`. A cross-repo set merges only whole: every PR in it is `Merge-ready`, in an opted-in repo, and through item 3's gate before the first merges, and one high PR makes the set high; otherwise none of it merges here. Rate each final head by the council's risk mode (`~/.agents/skills/council/RISK.md`).
 2. **High.** Put one self-contained question to the user (SKILL.md, **Hand-backs**, comes first): the PR link, what changes in a user's words, the tier and its reason, what a user meets if it is wrong, and, for a change a user sees, a screenshot from step 5's evidence; the choices are merge or hold. A worker sends it to its coordinator ([HANDOFF.md](HANDOFF.md), **Workers and coordinators**); a thread the user runs asks with the harness's question tool (AskUserQuestion in Claude Code). The user's yes takes the PR through items 3 to 5.
-3. **Merge gate**, right before each merge, from a live read (`gh-axi`; T3's `pull_request_read` can be a minute stale):
-   - the PR's head is the final head the council rated;
-   - every check and status on that head finished green (`SUCCESS`, `NEUTRAL` or `SKIPPED`), deploys included: one still running is waited on (COMMENTS.md, **Waits**), and one that failed sends the PR back to SKILL.md's step 3;
+3. **Merge gate**, right before each merge, from a live read (`gh-axi`; T3's `pull_request_read` can be a minute stale). Every item holds:
+   - the PR's head is the final head the council rated, and its base branch and merge-base are the ones the loop reviewed against;
+   - every check and status on that head finished green (`SUCCESS`, `NEUTRAL` or `SKIPPED`), deploys included; one still running is waited on (COMMENTS.md, **Waits**);
+   - no unresolved thread or open review-body item (COMMENTS.md) remains, and `log.sh --check <head> <pr>` exits 0, so Spec read the current description;
    - no person's review requests changes;
-   - the PR has no conflicts, and the commits the base gained since the branch last took it in touch none of this PR's files. Otherwise merge the base in, which makes a new head, and take it back through SKILL.md's step 1.
+   - the PR has no conflicts, and the commits the base gained since the branch last took it in touch none of this PR's files.
 
-   The repos are private on GitHub Free, so GitHub enforces no required checks: this gate is the only one.
-4. **Merge** by squash, pinned to the rated head: inside T3, `pull_request_merge` with `method:"squash"` and `expectedHeadSha`; outside T3, `gh pr merge <n> --squash --match-head-commit <sha>`. Merge now, never with `--admin` or GitHub's auto-merge, which here would merge before CI finishes. Log it (`log.sh review me no "squash-merged PR <n> as <merge sha>" "risk <tier>: <reason>" none "<merge sha>" accepted`).
+   The repos are private on GitHub Free, so GitHub enforces no required checks: this gate is the only one. When an item fails, a red reviewer check or a new finding goes back to SKILL.md's step 3, a changed description to step 7, and a base that moved under the PR is merged in, making a new head that goes back through step 1. Anything else (a failed deploy, a check past its deadline, a person's change request, a changed base branch) leaves the PR unmerged: its `Merge` line says `your call: <the blocker>`.
+4. **Merge** by squash, pinned to the rated head: inside T3, `pull_request_merge` with `method:"squash"` and `expectedHeadSha`; outside T3, `gh pr merge <n> --squash --match-head-commit <sha>`. Merge now, never with `--admin` or GitHub's auto-merge, which here would merge before CI finishes. Log it (`log.sh review me no "squash-merged PR <n> as <merge sha>" "risk <tier>: <reason>" none "<merge sha>" accepted`). In a set, a gate that fails after the first merge stops the rest; report which merged.
 5. **After the merge,** follow [MERGED.md](MERGED.md), then tell the coordinator, or the user when there is none, what merged: the PR, its merge commit, its tier and reason.
 
-Done when every PR in the set is merged and reported, or its question is with the user.
+Done when every PR in the set is merged and reported, or its question or blocker is with the user.

@@ -12,24 +12,26 @@ Three read-only **voices**, one model from each of three providers, answer one q
 
 ## Voices
 
-Each voice is pinned as CLAUDE.md, **Picking the right models**, pins it:
+Each voice is pinned as CLAUDE.md, **Picking the right models**, pins it, and runs read-only:
 
-| voice | inside T3: `delegate_task` `target` |
+| voice | `delegate_task` `target` |
 |---|---|
 | GPT | `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}` |
 | Fable | `{"providerInstanceId":"claudeAgent","model":"claude-fable-5-2"}` |
 | Gemini | `{"providerInstanceId":"antigravity","model":"gemini-4-neon","options":{"thought_level":"high"}}` |
 
-Inside T3 each is a `delegate_task` with `role:"review"` and `isolation:"shared"`. Outside T3 a voice runs where the harness reaches it: in Claude Code, GPT through the openai-codex plugin's companion `task` without `--write`, with `--model gpt-6.3-astra` and `--background`, and Fable as an `Agent` subagent with `model: fable`; in the Codex CLI, GPT as a `spawn_agent` child pinned to `gpt-6.3-astra` at high reasoning, and Fable through `/Users/<you>/.codex/bin/claude-read claude-fable-5-2 "<brief>"`. Gemini has no transport outside T3; record it `no answer: no transport`.
+- **Your own provider's voice** is your native subagent, inside T3 and out: from Claude, an `Agent` with `model: fable`, in the foreground; from Codex, a `spawn_agent` child pinned to `gpt-6.3-astra` at high reasoning, then its wait.
+- **Inside T3, the other two** are each a `delegate_task` with the target above, `role:"review"`, `isolation:"shared"` and `mode:"async"`.
+- **Outside T3, the other two** run where the harness reaches them: from Claude Code, GPT through the openai-codex plugin's companion `task` without `--write`, with `--model gpt-6.3-astra` and `--background`; from the Codex CLI, Fable through `/Users/<you>/.codex/bin/claude-read claude-fable-5-2 "<brief>" <dir>`, which can only read files, so write the diff to a patch file in `<dir>` first and point the brief at it. Gemini has no transport outside T3; record it `no answer: no transport`.
 
-A voice sees only its brief, so the brief carries the whole question: the repo path and head SHA, the diff command, the ticket, the settled decisions (`~/.claude/skills/recap-pr/log.sh --pins`), the files to read, the mode's question and answer format, and "Change nothing in the repo; answer in your final message."
+A voice sees only its brief, so the brief carries the whole question: the repo path and head SHA, the diff (its command, or its patch file), the ticket, the settled decisions (`~/.claude/skills/recap-pr/log.sh --pins`), the files to read, the mode's question and answer format, and "Change nothing in the repo; answer in your final message."
 
 ## A round
 
-1. Dispatch the three voices at once (inside T3, three `delegate_task` calls in one turn, `mode:"async"`). A round's deadline is 30 minutes, and its wait follows `~/.agents/skills/pr-loop/COMMENTS.md`, **Waits**.
+1. Dispatch the three voices at once: the background ones first, then your native one. A round's deadline is 30 minutes from dispatch, and its wait follows `~/.agents/skills/pr-loop/COMMENTS.md`, **Waits**.
 2. In decision mode, write your own position while they run, before reading theirs, so theirs don't anchor it.
-3. As each answer lands, check every fact it relies on against the code: read the file, run the command. Mark each claim `verified` or `false: <what the code shows>`. Edit nothing in the repo until the round ends.
-4. A voice that fails or passes the deadline (`task_cancel` it inside T3) is dispatched once more within the round; failing again, it is `no answer: <reason>`.
+3. As each answer lands, check every fact it relies on against the code: read the file, run the command. Mark each claim `verified` or `false: <what the code shows>`. An answer whose conclusion rests on a false claim counts as `no answer: rests on <the claim>`. Edit nothing in the repo until the round ends.
+4. A voice that fails before the deadline is dispatched once more if time remains. At the deadline, cancel what is still running (`task_cancel` inside T3) and record each voice without an answer as `no answer: <reason>`.
 
 Done when every voice has answered or is `no answer`, and every claim in the answers is marked.
 

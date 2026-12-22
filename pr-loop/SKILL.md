@@ -83,7 +83,7 @@ Open findings: <none | each one>
 CI on this head: <each check and its conclusion from the facts block, with test counts where the repo's facts give them; a check that passed on a re-run, with its cause or `cause unknown`: which>
 App evidence: <taken on <sha> | skipped: reason>
 Merge-ready: <yes | yes, after <sibling PR> merges | no: what blocks it>
-Merge: <merged <merge sha>, risk <tier>: <reason> | your call: risk high: <reason> | your call: repo not opted in | not ready>
+Merge: <merged <merge sha>, risk <tier>: <reason> | your call: risk high: <reason> | your call: <a gate blocker> | your call: repo not opted in | not ready>
 ```
 
 Step 8 fills the `Merge` line; then hand back the blocks.
@@ -94,9 +94,9 @@ Done when `recap.html` exists beside the log, every PR body's "Behavior changes 
 
 ## 8. Merge by risk
 
-In a repo that opts in ([MERGE.md](MERGE.md), **Opting in**), follow [MERGE.md](MERGE.md) for each PR whose block says `Merge-ready: yes`: rate its final head by the council's risk mode, merge a low or medium one, and ask the user about a high one.
+Follow [MERGE.md](MERGE.md) for each PR whose block says `Merge-ready: yes`: in a repo that opts in, rate its final head by the council's risk mode, merge a low or medium one, and ask the user about a high one.
 
-Done when every block's `Merge` line is filled, every `Merge-ready: yes` PR in an opted-in repo is merged and reported or its question is with the user, and the blocks are handed back.
+Done when every block's `Merge` line is filled, every `Merge-ready: yes` PR in an opted-in repo is merged and reported or its question or blocker is with the user, and the blocks are handed back.
 
 ## When a PR merges
 

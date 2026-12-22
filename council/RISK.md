@@ -23,6 +23,6 @@ Brief each voice ([SKILL.md](SKILL.md), **Voices**) with the whole change: the d
 
 ## The tier
 
-One round. The tier is the **median** of the three voices, with `no answer` counted as high, so a missing voice never lowers it. Its reason is the reason of a voice that gave the median tier.
+One round. The tier is the **median** of the three voices, with `no answer` counted as high, so a missing voice never lowers it. Its reason is the reason of a voice that gave the median tier, or, when only missing answers make the median, `no answer from <voices>`.
 
 Done when the tier and its one-line reason are logged and in the PR's council table ([SKILL.md](SKILL.md), **Recording**).

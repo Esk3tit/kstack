@@ -111,7 +111,7 @@ Five fixing rounds clustered in one area say the design is edge-case-prone, and 
    - **A cluster that isn't worth fixing** when you triage it as one finding (`~/.agents/skills/pr-loop/TRIAGE.md`), such as cases of a feature nobody plans to turn on: log the row with result `accepted` and the step and fact that settled it, and the round starts. Its later findings are rejected the same way while that fact holds.
    - **A cluster worth fixing:** find its root cause and the **lever** that removes that cause, such as a simpler design without the state the cases come from, a tool that does what a recipe asks people to remember, a check that enforces a rule, or a recorded field the fixes kept inferring, and put the cluster to the council's decision mode (`~/.agents/skills/council/DECISION.md`) with your lever as your position. Its outcome settles the pause row:
      - **Applied:** log the row `accepted` with the council's lever in its decision, carry the lever out and commit it, then pick the round again by the rules above, which make it a fixes round.
-     - **A follow-up issue:** log the row `accepted` with the issue, and the round starts; the cluster's later findings are rejected citing the issue.
+     - **A follow-up issue:** log the row `accepted` with the issue, and the round starts; later findings follow DECISION.md's rule for a follow-up.
      - **Left to the user:** log the row `open`, exit `STATUS=PAUSED`, and bring the user the council's question and table.
 
 Done when the round has started or the run has exited `PAUSED`.

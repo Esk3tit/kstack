@@ -109,7 +109,7 @@ body_hash() {
       if (l ~ /<!-- Macroscope.s pull request summary starts here -->/) return "<!-- Macroscope.s pull request summary ends here -->"
       if (l ~ /<!-- This is an auto-generated comment: release notes by coderabbit\.ai -->/) return "<!-- end of auto-generated comment: release notes by coderabbit\\.ai -->"
       if (l ~ /<!-- CURSOR_SUMMARY -->/) return "<!-- /CURSOR_SUMMARY -->"
-      if (l ~ /<!-- council:start -->/) return "<!-- council:end -->"
+      if (l ~ /^[ \t]*<!-- council:start -->[ \t]*$/) return "^[ \t]*<!-- council:end -->[ \t]*$"
       return ""
     }
     function keep(l) { sub(/[ \t]+$/, "", l); if (l != "") print l }
