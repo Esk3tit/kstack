@@ -303,7 +303,7 @@ one shape from both skills):
 1. **Compact body block** spliced at the **top of the PR description** via
    `<!-- no-mistakes-backend:start -->`/`<!-- no-mistakes-backend:end -->` markers (existing marked
    region replaced in place, else prepended; the author's body is preserved). It holds the **status**
-   header (`### no-mistakes-backend: ✅ PASS` / `❌ FAIL`), revision + DB target + intent, and the
+   header (`### no-mistakes-backend: ✅ PASS` / `❌ FAIL` / `⛔ BLOCKED`), revision + DB target + intent, and the
    `| Endpoint case | ✅/❌ | DB check |` table. **No bulky content** — so the body stays commit-clean
    when GitHub pre-fills a squash-merge message from it.
 2. **Evidence comment** — one idempotent PR comment (marker `<!-- no-mistakes-backend:evidence -->` on
