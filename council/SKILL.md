@@ -28,17 +28,17 @@ A voice sees only its brief, so the brief carries the whole question: the repo p
 
 ## A round
 
-1. Dispatch the three voices at once: the background ones first, then your native one. A round's deadline is 30 minutes from dispatch, and its wait follows `~/.agents/skills/pr-loop/COMMENTS.md`, **Waits**.
-2. In decision mode, write your own position while they run, before reading theirs, so theirs don't anchor it.
+1. In decision mode, write your own position first, before any voice can answer, so theirs don't anchor it.
+2. Dispatch the three voices at once: the background ones first, then your native one. A round's deadline is 30 minutes from dispatch, and its wait follows `~/.agents/skills/pr-loop/COMMENTS.md`, **Waits**.
 3. As each answer lands, check every fact it relies on against the code: read the file, run the command. Mark each claim `verified` or `false: <what the code shows>`. An answer whose conclusion rests on a false claim counts as `no answer: rests on <the claim>`. Edit nothing in the repo until the round ends.
-4. A voice that fails before the deadline is dispatched once more if time remains. At the deadline, cancel what is still running (`task_cancel` inside T3) and record each voice without an answer as `no answer: <reason>`.
+4. A voice that fails before the deadline is dispatched once more if time remains. At the deadline, stop what is still running with the tool that started it (`task_cancel` for a `delegate_task`, the native tool's own stop for a native child) and record each voice without an answer as `no answer: <reason>`.
 
 Done when every voice has answered or is `no answer`, and every claim in the answers is marked.
 
 ## Recording
 
 - **Decision log.** One row per council once its outcome is settled, by `~/.claude/skills/recap-pr/LEDGER.md`: `phase council`, `source council`, `asked yes` when the user called the council and `no` otherwise, the outcome as `decision`, each voice's position or tier in a few words as `why`, evidence `head <sha>, rounds <n>`, and result `accepted`, or `open` for one left to the user.
-- **PR description.** Each council adds a table under a `## Council` heading between `<!-- council:start -->` and `<!-- council:end -->`, newest last; `log.sh` leaves that block out of the body hash, so adding a table never stales Spec's read. Write `no answer` for a voice that gave none; every cell comes from an answer. A council held before the PR exists goes into the body when the PR opens.
+- **PR description.** Each council adds a table under a `## Council` heading between `<!-- council:start -->` and `<!-- council:end -->`, newest last, editing the body as `/pr`'s **Editing the body** says, so a bot writing back an older copy doesn't drop the table unseen; `log.sh` leaves that block out of the body hash, so adding a table never stales Spec's read. Write `no answer` for a voice that gave none; every cell comes from an answer. A council held before the PR exists goes into the body when the PR opens.
 
 ```markdown
 <!-- council:start -->
