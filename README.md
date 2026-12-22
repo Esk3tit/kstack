@@ -83,7 +83,7 @@ nothing to lose and needs no prompt.
 
 ## 2. Custom slash commands (`commands/`)
 
-All user-authored, and the same files serve Claude Code and Codex. Reviews come from the other model family: inside T3, `/codexloop` delegates each round to that family's model; outside T3, from Claude Code it drives Codex through the openai-codex plugin, and from Codex it calls Claude Opus 5.5 through `claude -p`.
+All user-authored, and the same files serve Claude Code and Codex. Reviews come from the other model family: inside T3, `/codexloop` delegates each round to that family's model; outside T3, from Claude Code it drives Codex through the openai-codex plugin, and from Codex it calls Claude Opus 5.6 through `claude -p`.
 
 | Command | Purpose |
 |---------|---------|

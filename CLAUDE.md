@@ -55,30 +55,30 @@ Inside T3, its instructions decide **how**: delegating, waiting on PRs and CI, t
 
 ## Picking the right models for workflows and subagents
 
-Rankings, higher = better, so a high cost score means cheap. Cost reflects what I actually pay (OpenAI has really generous limits), not list price. Intelligence is how hard a problem you can hand the model unsupervised. Taste covers UI/UX, code quality, API design, and copy.
+Rankings, higher = better, so a high cost score means cheap. Cost reflects what I actually pay and the quota I have left (more on Claude than on OpenAI), not list price. Intelligence is how hard a problem you can hand the model unsupervised. Taste covers UI/UX, code quality, API design, and copy.
 
 | model | cost | intelligence | taste |
 |---|---|---|---|
 | gpt-6.3-astra (high reasoning) | 7 | 10 | 8 |
-| sonnet-5.5 | 8 | 6 | 7 |
-| opus-5.5 | 6 | 7 | 8 |
+| sonnet-5.6 | 8 | 7 | 7 |
+| opus-5.6 | 8 | 8 | 8 |
 | fable-5.2 | 5 | 9 | 9 |
 
 How to apply:
 - These are defaults, not limits. You have standing permission to override them: if a cheaper model's output doesn't meet the bar, rerun or redo the work with a smarter model without asking. Judge the output, not the price tag. Escalating costs less than shipping mediocre work.
 - Cost never blocks the right model: explore widely on cheap models, then move the work that ships to the stronger one. When the axes conflict for anything that ships, intelligence > taste > cost.
-- Clear-spec work, where every decision is already made (implementation to a settled spec, data analysis, migrations): sonnet-5.5. Work that still needs judgement (ambiguity, open-ended calls, long-horizon tasks): gpt-6.3-astra (high reasoning).
+- Clear-spec work, where every decision is already made (implementation to a settled spec, data analysis, migrations): sonnet-5.6. Work that still needs judgement (ambiguity, open-ended calls, long-horizon tasks): opus-5.6. It goes ahead of gpt-6.3-astra (high reasoning) only because I have more Claude quota; escalate to gpt-6.3-astra when opus-5.6 falls short.
 - Anything user-facing (UI, copy, API design) needs taste ≥ 7.
-- Reviews of plans/implementations: gpt-6.3-astra (high reasoning), optionally opus-5.5 as an extra independent perspective.
+- Reviews of plans/implementations: gpt-6.3-astra (high reasoning), optionally opus-5.6 as an extra independent perspective.
 - Fable reviews in a PR loop run in its tail when the agent judges the changes warrant one, and at its design pause; any other Fable subagent needs my ask or approval.
 - Never use Haiku.
-- Mechanics inside T3: its rules pick native subagent or `delegate_task`; every child pins the model and effort this table picks. GPT's `target` is `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}`; a Claude model's is `claudeAgent` with `claude-opus-5-5`, `claude-sonnet-5-5` or `claude-fable-5-2` (a native `Agent` takes the same model by its alias, such as `fable`). Each of several children writing at once gets `isolation:"worktree"`, which starts from your HEAD without uncommitted edits, and only on this machine.
+- Mechanics inside T3: its rules pick native subagent or `delegate_task`; every child pins the model and effort this table picks. GPT's `target` is `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}`; a Claude model's is `claudeAgent` with `claude-opus-5-6`, `claude-sonnet-5-6` or `claude-fable-5-2` (a native `Agent` takes the same model by its alias, such as `fable`). Each of several children writing at once gets `isolation:"worktree"`, which starts from your HEAD without uncommitted edits, and only on this machine.
 - Mechanics outside T3 (terminal Claude Code): the GPT models are handled natively via the `openai/codex-plugin-cc` plugin inside Claude Code, which reads your user-level `~/.codex/config.toml`. Pass `--model gpt-6.3-astra` on every Codex call you start, so its model stays pinned whatever that config's default becomes: reviews (the companion's `review` / `adversarial-review`, `/codexloop` rounds run from Claude Code, a review run through the companion's `task`), implementation (`/codex:rescue`, the companion's `task`) and all other Codex work. Avoid writing custom bash scripts; instead, utilize the plugin's built-in tools and skills:
     - `/codex:review` - Run non-destructive, read-only code quality assessments. Supports `--base <ref>` for branch analysis.
     - `/codex:adversarial-review` - Perform a skeptical design review to pressure-test tradeoffs, auth, and reliability. Append custom focus text at the end of the command to steer the focus.
     - `/codex:rescue` - Subcontract active debugging, multi-file refactoring, or implementation loops to Codex when a second pass is required.
     - `/codex:status` / `/codex:result` / `/codex:cancel` - Use these to check, fetch, or abort asynchronous jobs when using the `--background` flag on heavy tasks.
-- Outside T3, Claude models (sonnet-5.5, opus-5.5, fable-5.2) run via the Agent/Workflow model parameter. From the Codex CLI, they run through `/Users/<you>/.codex/bin/claude-read claude-opus-5-5 "<brief>" [<extra dirs to read>]` (Fable: `claude-fable-5-2`) (a copy of kstack `codex/bin/`), pointing the brief at files to Read; Codex allows only that read-only wrapper outside the sandbox, as a plain command.
+- Outside T3, Claude models (sonnet-5.6, opus-5.6, fable-5.2) run via the Agent/Workflow model parameter. From the Codex CLI, they run through `/Users/<you>/.codex/bin/claude-read claude-opus-5-6 "<brief>" [<extra dirs to read>]` (Fable: `claude-fable-5-2`) (a copy of kstack `codex/bin/`), pointing the brief at files to Read; Codex allows only that read-only wrapper outside the sandbox, as a plain command.
 
 Outside T3, using Codex inside workflows and subagents:
 - **Always run long Codex work in the background.** Any Codex job that could plausibly run more than a few minutes must use the plugin's background path (`/codex:review --background`, `/codex:adversarial-review --background`, or `task --background` behind `/codex:rescue`), which spawns a detached worker that survives past Bash's ~10-minute timeout. A synchronous run that trips that timeout tears the call down and we lose all output — never risk that. Launch in the background, then poll `/codex:status` and collect the result with `/codex:result` (or `--wait` only when the work is genuinely small).

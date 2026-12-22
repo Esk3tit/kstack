@@ -1,5 +1,5 @@
 ---
-description: Loop a review from the other model family (Codex from Claude Code, Claude Opus 5.5 from Codex) and fixes on the current PR/branch until no findings remain
+description: Loop a review from the other model family (Codex from Claude Code, Claude Opus 5.6 from Codex) and fixes on the current PR/branch until no findings remain
 argument-hint: [--max-iterations N] [--until-converged] [--model MODEL] [--base BRANCH] [--scope auto|working-tree|branch]
 ---
 
@@ -24,7 +24,7 @@ Use the printed path as `R` for the whole round. Shell variables do not survive 
 
 ### Inside T3 Code: a delegated review
 
-- **Reviewer:** a new `delegate_task` each round: `role:"review"`, `isolation:"shared"`, `target` the other family's model as CLAUDE.md pins it (GPT-6.3 Astra at high reasoning from Claude; `claude-opus-5-5` from Codex). There is no ready check: a target T3 rejects is `STATUS=FAIL ERROR="reviewer unavailable: <its message>"`. Rounds run one at a time.
+- **Reviewer:** a new `delegate_task` each round: `role:"review"`, `isolation:"shared"`, `target` the other family's model as CLAUDE.md pins it (GPT-6.3 Astra at high reasoning from Claude; `claude-opus-5-6` from Codex). There is no ready check: a target T3 rejects is `STATUS=FAIL ERROR="reviewer unavailable: <its message>"`. Rounds run one at a time.
 - **Brief**, the child's whole context: the repo path and head SHA; the round's diff command (whole PR: `git diff <merge-base>` under `auto`, `git diff <merge-base> HEAD` under `--scope branch`; fixes: `git diff <last reviewed head> HEAD`; working tree: `git diff HEAD`), plus, under `auto` and working tree, the untracked files to read (`git ls-files --others --exclude-standard`); step 2b's focus text with the round's lines from **Round scope**; the JSON contract above; and "Review only; change nothing in the repo. Write your review to `<R>/review.json` as `{"result": {...}}` whose `findings` is an array, empty when you reviewed the whole scope and found none; if you could not finish the review, write `{"parseError": "<why>"}` instead."
 - **Dispatch:** run this subsection's git commands from the checkout root (`git rev-parse --show-toplevel`). Before the call, save the checkout's fingerprint: `{ git rev-parse HEAD; git ls-files --stage -z; git diff HEAD --binary; git ls-files -o --exclude-standard -z | xargs -0 shasum --; } | shasum > <R>/before`. Once `delegate_task` returns, log the round's one dispatch row with the task id in its evidence (`head <sha>, <scope>, task <id>`), then, if it returned a finished task, go straight to **On completion**; otherwise set the round's limit as a one-time `schedule_task` bound to this thread, 30 minutes out, naming the task id, and end the turn.
 - **Stale wakes:** a completion or a limit timer acts only for the round's latest task while that round has neither a round row nor a dropped row; otherwise it changes nothing.
@@ -49,12 +49,12 @@ fi
     > "$R/review.json" 2>"$R/review.err"
   ```
 
-### In the Codex CLI: Claude Opus 5.5, through `claude-review`
+### In the Codex CLI: Claude Opus 5.6, through `claude-review`
 
 `claude -p` needs the network and the user's Claude login, so it must run outside the sandbox, and Codex's allow rules only match a plain command. So the Claude call lives in one script, `~/.codex/bin/claude-review` (a copy of kstack `codex/bin/`), allowed by a rule on its absolute path; it runs no git, so the review itself runs nothing from the reviewed repo unsandboxed. Codex runs every command in a fresh shell: write `R`, `BASE` and the focus text into each command as literal values, and run both steps below from the repo root (`git rev-parse --show-toplevel`), which the wrapper hands Claude.
 
-- **Ready check:** `/Users/<you>/.codex/bin/claude-read claude-opus-5-5 "reply ok"` answers; otherwise `STATUS=FAIL ERROR="claude unavailable: <its error>"`.
-- **Model:** `claude-opus-5-5`.
+- **Ready check:** `/Users/<you>/.codex/bin/claude-read claude-opus-5-6 "reply ok"` answers; otherwise `STATUS=FAIL ERROR="claude unavailable: <its error>"`.
+- **Model:** `claude-opus-5-6`.
 - **Review call.**
   1. In the sandbox, write the diff and the focus text. The default diff is the working tree against the merge-base, so committed fixes and any uncommitted work stay in review together; an explicit `--scope` narrows it. A failed `git diff` fails the round; the focus file spares the pins any shell quoting:
      ```bash
@@ -65,7 +65,7 @@ fi
      ```
   2. Review it, as a plain command (no pipe, redirect or variable assignment, so the rule matches) with `$HOME` written out:
      ```bash
-     /Users/<you>/.codex/bin/claude-review /tmp/codexloop-<repo>.XXXXXX claude-opus-5-5
+     /Users/<you>/.codex/bin/claude-review /tmp/codexloop-<repo>.XXXXXX claude-opus-5-6
      ```
   It prints the directory holding `review.json` (under `~/.cache`, out of the sandbox's reach); step 2c parses that directory instead of `R`. It reports every failure, including its stderr, as `parseError`.
 
@@ -207,7 +207,7 @@ Done when the round has started or the run has exited `PAUSED`.
    - If pushed: print the remote URL and any associated PR URL.
 
 ## Constraints
-- **The reviewer is always the other model family** — inside T3 a delegated child on that family's model; outside T3, Codex through the plugin companion from Claude Code, Claude Opus 5.5 through `claude-review` from the Codex CLI. Never review your own family's work.
+- **The reviewer is always the other model family** — inside T3 a delegated child on that family's model; outside T3, Codex through the plugin companion from Claude Code, Claude Opus 5.6 through `claude-review` from the Codex CLI. Never review your own family's work.
 - **Findings come as structured JSON** — parse `result.findings` (severity/title/body/file/line_start/recommendation); an approved review with an empty array = CLEAN. Never scrape prose and never treat a parse failure as CLEAN.
 - **Detect flip-flops** — if the reviewer contradicts a prior iteration's change (suggesting to revert or invert it), STOP and exit CLEAN (under `--until-converged`, reject it as one more finding; Round scope). The decision log's `codexloop` rows are the history to cross-check.
 - **No explanatory comments** — keep diffs clean. No "// per review" or narrative comments. Comments only for non-obvious invariants.
