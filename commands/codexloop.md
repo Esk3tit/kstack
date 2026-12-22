@@ -102,7 +102,7 @@ Take the next round's scope from the first rule that applies:
 
 ### Design pause
 
-A repo rule that stops patching one class of defect (a limit on fixes to it) goes to the council's decision mode when it trips, in every mode of this command, and its outcome is handled as the cluster's below. Five fixing rounds clustered in one area say the design is edge-case-prone, and the next move is a design that removes the cause rather than another round; the council chooses it, and the user hears only what the council leaves to them. Once the rules above pick a round, run this check before it starts. A **pause row** is a decision-log row whose decision starts `design pause`, with a round row's fields apart from those named here.
+A repo rule that stops patching one class of defect (a limit on fixes to it) goes to the council's decision mode when it trips, in every mode of this command, and its outcome is handled as the cluster's below. Five fixing rounds clustered in one area say the design is edge-case-prone, and the next move is a design that removes the cause rather than another round; the council chooses it, and the user hears only what the council leaves to them. Step 1 below runs before the rules above pick anything, in every mode; steps 2 and 3 run once they pick a round, before it starts. A **pause row** is a decision-log row whose decision starts `design pause`, with a round row's fields apart from those named here.
 
 1. Read the branch's last pause row. While its result is `open`, only a reply the user gave after it lets the run go on: log that reply as a pause row with source `you`, decision `design pause answered on <branch>: <the answer>` and result `accepted`. With no reply, exit `STATUS=PAUSED`.
 2. Count the branch's round rows that say `fixed`, from its last `accepted` pause row, or else from its first round row. With fewer than five, the round starts.
@@ -137,7 +137,7 @@ Done when the round has started or the run has exited `PAUSED`.
    git fetch origin <base> --quiet
    ```
 
-   Confirm `~/.claude/skills/recap-pr/log.sh --rounds` exits 0 (on exit 1, settle the round it names, **Round rows**) and take this round's number from its `next round`. Under `--until-converged`, pick this iteration's round scope, which may end the loop, and run the **Design pause** check (Round scope); in every other mode, run that check's step 1 alone. Then log the round's dispatch row (**Round rows**); inside T3, log it once `delegate_task` returns the task id (**Inside T3 Code**).
+   Confirm `~/.claude/skills/recap-pr/log.sh --rounds` exits 0 (on exit 1, settle the round it names, **Round rows**) and take this round's number from its `next round`. First, in every mode, run the **Design pause** check's step 1 (Round scope), which may exit `PAUSED`. Then, under `--until-converged`, pick this iteration's round scope, which may end the loop, and run the check's steps 2 and 3 when it picks a round. Then log the round's dispatch row (**Round rows**); inside T3, log it once `delegate_task` returns the task id (**Inside T3 Code**).
 
    **b. Run the review call** from the Reviewer section with this focus text, plus, under `--until-converged`, the round's scope and focus lines from **Round scope**:
    ```bash
