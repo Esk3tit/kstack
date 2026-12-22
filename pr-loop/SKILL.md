@@ -83,7 +83,7 @@ Open findings: <none | each one>
 CI on this head: <each check and its conclusion from the facts block, with test counts where the repo's facts give them; a check that passed on a re-run, with its cause or `cause unknown`: which>
 App evidence: <taken on <sha> | skipped: reason>
 Merge-ready: <yes | yes, after <sibling PR> merges | no: what blocks it>
-Merge: <merged <merge sha>, <contained | wide>: <what a revert restores> | your call: one-way: <the lasting effect> | your call: <a gate blocker> | your call: repo not opted in | not ready>
+Merge: <merged <merge sha>, <contained | wide>: <what a revert restores> | merged <merge sha>, approved ask: <the lasting effect or floor path> | your call: one-way: <the lasting effect> | your call: <a gate blocker> | your call: repo not opted in | not ready>
 ```
 
 Step 8 fills the `Merge` line, and brings `CI on this head` up to its gate's last read when it read one; then hand back the blocks.
