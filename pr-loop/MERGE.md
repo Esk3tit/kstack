@@ -19,9 +19,9 @@ Read the line and the risk doc from the base branch as just fetched (`git fetch 
 3. **Merge gate**, right before each merge, from a live read (`gh-axi`; T3's `pull_request_read` can be a minute stale). Every item holds:
    - read afresh (**Opting in**), the base branch still opts in, and its risk doc is the one the PR was rated against;
    - the PR's head is the final head item 1 rated, and its base branch and merge-base are the ones the loop reviewed against;
-   - every check and status on that head finished green (`SUCCESS`, `NEUTRAL` or `SKIPPED`), deploys included; one still running is waited on to its deadline (COMMENTS.md, **Waits**), watching every pending check, deploys too (outside T3, `gh-axi pr checks <pr>` until none is pending), and then the gate is read again from its first item;
+   - every check and status on that head finished green (`SUCCESS`, `NEUTRAL` or `SKIPPED`), deploys included, read in full: `gh api repos/<owner>/<repo>/commits/<head>/check-runs?filter=all --paginate`, keeping the newest run per name within each check suite (a re-run replaces its own earlier attempt; a run in another suite, such as a label-triggered workflow's, counts on its own), and `gh api repos/<owner>/<repo>/commits/<head>/status`. A summary such as `gh-axi pr checks` keeps one result per name and can hide a red run, so it only tracks the wait. One still running is waited on to its deadline (COMMENTS.md, **Waits**), watching every pending check, deploys too (outside T3, `gh-axi pr checks <pr>` until none is pending), and then the gate is read again from its first item;
    - no unresolved thread or open review-body item (COMMENTS.md) remains, and `log.sh --check <head> <pr>` exits 0, so Spec read the current description;
-   - the description still holds every council table logged for this PR, the risk table included; a missing one is restored first, as `/pr`'s **Editing the body** says;
+   - the description still holds every council table logged for this PR, the risk table included; a missing one is restored, as `/pr`'s **Editing the body** says, and then the gate is read again from its first item;
    - no person's review requests changes;
    - the PR has no conflicts, and the commits the base gained since the branch last took it in touch none of this PR's files.
 
