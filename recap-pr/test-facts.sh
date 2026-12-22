@@ -263,6 +263,14 @@ check "--evidence: a one-PR full-stack PASS needs only this PR's side at the hea
 check "--evidence: in a set, the sibling's side must be at its head" "$(evidence_of "$(fs "✅ PASS" "$head" "$other")" "$other") $(evidence_of "$(fs "✅ PASS" "$head" "${other:0:7}0")" "$other")" "0 verdict: wide evidence holds 5 verdict: no wide evidence"
 check "--evidence: any block reading FAIL, whatever commit it tested, exits 3" "$(evidence_of "$(fe "$head")
 $(nm no-mistakes-backend "❌ FAIL" "**Verified at:** \`$other\`")")" "3 verdict: fail"
+check "--evidence: a FAIL block that lost its closing marker fails, beside a wide PASS too" "$(evidence_of "$(fe "$head")
+<!-- no-mistakes-backend:start -->
+### no-mistakes-backend: ❌ FAIL")" "1 "
+check "--evidence: a block nested in another fails" "$(evidence_of "<!-- no-mistakes-frontend:start -->
+$(nm no-mistakes-backend "❌ FAIL" "")
+<!-- no-mistakes-frontend:end -->")" "1 "
+check "--evidence: an older full-stack PASS with no Verified at line is no wide evidence, and a FAIL beside it still exits 3" "$(evidence_of "$(nm no-mistakes "✅ PASS  (FE ✅ · BE ✅ · round-trip ✅)" "**Preview:** \`ns\`  ·  **API:** \`api\`  ·  **DB:** \`db\`")") $(evidence_of "$(nm no-mistakes "✅ PASS  (FE ✅ · BE ✅ · round-trip ✅)" "**Preview:** \`ns\`")
+$(nm no-mistakes-backend "❌ FAIL" "")")" "5 verdict: no wide evidence 3 verdict: fail"
 check "--evidence: a block it cannot read fails" "$(evidence_of "$(nm no-mistakes-frontend "PASSED" "")")" "1 "
 check "--evidence: a head the PR moved off fails" "$(evidence_of "$(fe "$head")" | cut -c1; printf '%s\n' "$other" > "$FAKE/head"; evidence_of "$(fe "$head")" | cut -c1; printf '%s\n' "$head" > "$FAKE/head")" "0
 1"
