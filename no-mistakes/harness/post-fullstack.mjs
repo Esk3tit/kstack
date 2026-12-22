@@ -74,7 +74,14 @@ const be = r.backend || {};
 const pv = r.preview || {};
 const rt = Array.isArray(r.roundtrip) ? r.roundtrip : [];
 const rtPass = rt.filter((c) => c.pass).length;
-const overall = r.overall || ((fe.status === 'PASS' && be.status === 'PASS' && rtPass === rt.length) ? 'PASS' : 'FAIL');
+const VERDICTS = ['PASS', 'BLOCKED', 'FAIL'];
+const known = (s) => VERDICTS.includes(s);
+const failed = fe.status === 'FAIL' || be.status === 'FAIL' || rtPass < rt.length;
+const unknownLayer = !known(fe.status) || !known(be.status);
+// A declared verdict can only be worsened by its parts; a BLOCKED layer under PASS is the allowed preview-auth gap.
+const floor = failed ? 'FAIL' : unknownLayer ? 'BLOCKED' : 'PASS';
+const strict = failed ? 'FAIL' : (fe.status === 'PASS' && be.status === 'PASS') ? 'PASS' : 'BLOCKED';
+const overall = known(r.overall) ? VERDICTS[Math.max(VERDICTS.indexOf(r.overall), VERDICTS.indexOf(floor))] : strict;
 const rtBadge = rt.length === 0 ? '—' : (rtPass === rt.length ? '✅' : '❌');
 
 function detailCell(side) {

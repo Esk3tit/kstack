@@ -194,6 +194,8 @@ Every post here goes the specialists' way (`$FE/SKILL.md` §8): print the comman
     "roundtrip": [{"name": "create record via UI persists to DB", "pass": true}]
   }
   ```
+  The poster never shows a better `overall` than its parts: a FAIL layer or failed round-trip case shows
+  FAIL, a layer with no status shows BLOCKED, and a missing `overall` is PASS only when both layers pass.
   It splices an idempotent header (`<!-- no-mistakes:start/end -->`) into **both** PR bodies — overall
   status + `(FE · BE · round-trip)`, each layer's tested commit and the intent, the preview namespace / API host / DB branch, a clickable
   **Open the preview UI →** link (`preview.feUrl`, so a reviewer can open the running app without

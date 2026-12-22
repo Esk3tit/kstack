@@ -57,7 +57,7 @@ function backendRun(home) {
 function fullstackRun(home) {
   const dir = join(home, '.no-mistakes', RUN, 'fullstack');
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'results.json'), JSON.stringify({ overall: 'PASS', frontend: { repo: REPO }, backend: { repo: 'acme/web' } }));
+  writeFileSync(join(dir, 'results.json'), JSON.stringify({ overall: 'PASS', frontend: { repo: REPO, status: 'PASS' }, backend: { repo: 'acme/web', status: 'PASS' } }));
   return dir;
 }
 
@@ -370,7 +370,7 @@ test('the fullstack header names each layer\'s tested commit and the intent', ()
   const render = (fe, be, intent) => {
     const dir = join(home, `r-${fe}-${be}-${intent.replace(/\W/g, '')}`);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'results.json'), JSON.stringify({ overall: 'PASS', intent, frontend: { repo: 'acme/web', revision: fe }, backend: { repo: REPO, revision: be } }));
+    writeFileSync(join(dir, 'results.json'), JSON.stringify({ overall: 'PASS', intent, frontend: { repo: 'acme/web', revision: fe, status: 'PASS' }, backend: { repo: REPO, revision: be, status: 'PASS' } }));
     const r = node(POSTERS.fullstack, ['--results', join(dir, 'results.json')], { home, cwd: work });
     assert.equal(r.status, 0, r.stderr);
     return readFileSync(join(dir, 'summary.md'), 'utf8');
@@ -380,6 +380,26 @@ test('the fullstack header names each layer\'s tested commit and the intent', ()
   assert.notEqual(render('ccc3333', 'bbb2222', 'wide merge'), base);
   assert.notEqual(render('aaa1111', 'ddd4444', 'wide merge'), base);
   assert.notEqual(render('aaa1111', 'bbb2222', 'PR body'), base);
+});
+
+test('a declared fullstack PASS never outranks a failed or missing part', () => {
+  const { home, work } = sandbox();
+  const verdict = (name, results) => {
+    const dir = join(home, `v-${name}`);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'results.json'), JSON.stringify(results));
+    const r = node(POSTERS.fullstack, ['--results', join(dir, 'results.json')], { home, cwd: work });
+    assert.equal(r.status, 0, r.stderr);
+    return readFileSync(join(dir, 'summary.md'), 'utf8').match(/### no-mistakes: (\S+ \S+)/)[1];
+  };
+  const pass = { status: 'PASS' };
+  assert.equal(verdict('ok', { overall: 'PASS', frontend: pass, backend: pass, roundtrip: [{ name: 'save', pass: true }] }), '✅ PASS');
+  assert.equal(verdict('no-layers', { overall: 'PASS' }), '⚠️ BLOCKED');
+  assert.equal(verdict('failed-case', { overall: 'PASS', frontend: { status: 'BLOCKED' }, backend: pass, roundtrip: [{ name: 'save', pass: false }] }), '❌ FAIL');
+  assert.equal(verdict('failed-layer', { overall: 'BLOCKED', frontend: pass, backend: { status: 'FAIL' } }), '❌ FAIL');
+  assert.equal(verdict('required-gap', { overall: 'BLOCKED', frontend: pass, backend: pass }), '⚠️ BLOCKED');
+  assert.equal(verdict('auth-gap', { overall: 'PASS', frontend: { status: 'BLOCKED' }, backend: pass }), '✅ PASS');
+  assert.equal(verdict('undeclared', { frontend: { status: 'BLOCKED' }, backend: pass }), '⚠️ BLOCKED');
 });
 
 test('the fullstack poster reads its results from the frontend run', () => {
