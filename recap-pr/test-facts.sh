@@ -83,7 +83,7 @@ elif a[0] == "api" and "/check-runs?filter=all&per_page=100" in a[1]:
 elif a[0] == "api" and "/actions/runs?head_sha=" in a[1] and a[1].endswith("&per_page=100"):
     serve("workflows", "CI\tcompleted\tsuccess",
           "workflow_runs", lambda r: {"name": r[0], "path": r[0], "status": r[1], "conclusion": r[2] or None,
-                                    "check_suite_id": int(r[3] or -int(r[5])), "id": int(r[4] or r[5])})
+                                    "check_suite_id": int(r[3] or -int(r[5])), "run_started_at": f"2026-01-01T00:00:{int(r[4] or r[5]):02d}Z"})
 elif a[0] == "api" and "/status?per_page=100" in a[1]:
     serve("statuses", "CodeRabbit\tsuccess\nrailway deploy\tfailure",
           "statuses", lambda r: {"context": r[0], "state": r[1]}, {"state": "pending"})
@@ -232,14 +232,23 @@ printf 'build\tcompleted\tfailure\nslow\tin_progress\t\n' > "$FAKE/checks"
 check "--checks: red wins over a check still running" "$(verdict_of)" "3 verdict: red"
 printf 'build\tcompleted\tsuccess\n' > "$FAKE/checks"; : > "$FAKE/statuses"; printf 'CI\tcompleted\tcancelled\n' > "$FAKE/workflows"
 check "--checks: a cancelled workflow run is red" "$(verdict_of)" "3 verdict: red"
-printf 'Check\tcompleted\tfailure\t1\t1\nCheck\tcompleted\tsuccess\t2\t2\n' > "$FAKE/checks"
-replaced_by() { printf 'CI\tcompleted\t%s\t1\t1\n%s\n' "$1" "$2" > "$FAKE/workflows"; verdict_of; }
-check "--checks: a cancelled run and its checks don't count once a newer run of the workflow passed" "$(replaced_by cancelled $'CI\tcompleted\tsuccess\t2\t2')" "0 verdict: green"
-check "--checks: a newer run still going makes the replaced one pending, not red" "$(replaced_by cancelled $'CI\tin_progress\t\t2\t2')" "4 verdict: pending"
-check "--checks: a newer run that failed is red" "$(replaced_by cancelled $'CI\tcompleted\tfailure\t2\t2')" "3 verdict: red"
-check "--checks: a newer skipped run replaces nothing" "$(replaced_by cancelled $'CI\tcompleted\tskipped\t2\t2')" "3 verdict: red"
-check "--checks: another workflow's newer run replaces nothing" "$(replaced_by cancelled $'Docs\tcompleted\tsuccess\t2\t2')" "3 verdict: red"
-check "--checks: an older run that failed on its own still counts" "$(replaced_by failure $'CI\tcompleted\tsuccess\t2\t2')" "3 verdict: red"
+# suite 1 is a cancelled run that started at second 5; each case gives a later run's checks and result
+later_run() { # <its checks> <its workflow row>
+  printf 'linux\tcompleted\tsuccess\t1\t1\nwindows\tcompleted\tcancelled\t1\t2\nCheck\tcompleted\tfailure\t1\t3\n%b' "$1" > "$FAKE/checks"
+  printf 'CI\tcompleted\t%s\t1\t5\n%b\n' "${3:-cancelled}" "$2" > "$FAKE/workflows"
+  verdict_of
+}
+ran='windows\tcompleted\tsuccess\t2\t4\nCheck\tcompleted\tsuccess\t2\t5\n'
+check "--checks: a cancelled run stops counting once a later run passed the checks it left" "$(later_run "$ran" 'CI\tcompleted\tsuccess\t2\t6')" "0 verdict: green"
+check "--checks: a later run still going makes it pending, not red" "$(later_run '' 'CI\tin_progress\t\t2\t6')" "4 verdict: pending"
+check "--checks: a later run that failed one of those checks is red" "$(later_run 'windows\tcompleted\tfailure\t2\t4\nCheck\tcompleted\tfailure\t2\t5\n' 'CI\tcompleted\tfailure\t2\t6')" "3 verdict: red"
+check "--checks: a later run that left one of those checks out replaces nothing" "$(later_run 'Check\tcompleted\tsuccess\t2\t5\n' 'CI\tcompleted\tsuccess\t2\t6')" "3 verdict: red"
+check "--checks: a later run that skipped one of those checks replaces nothing" "$(later_run 'windows\tcompleted\tskipped\t2\t4\nCheck\tcompleted\tsuccess\t2\t5\n' 'CI\tcompleted\tsuccess\t2\t6')" "3 verdict: red"
+check "--checks: a pass from before the cancelled attempt started replaces nothing" "$(later_run "$ran" 'CI\tcompleted\tsuccess\t2\t4')" "3 verdict: red"
+check "--checks: another workflow's later run replaces nothing" "$(later_run "$ran" 'Docs\tcompleted\tsuccess\t2\t6')" "3 verdict: red"
+check "--checks: a run that failed on its own still counts" "$(later_run "$ran" 'CI\tcompleted\tsuccess\t2\t6' failure)" "3 verdict: red"
+printf 'build\tcompleted\tsuccess\n' > "$FAKE/checks"; printf 'CI\tcompleted\tcancelled\t1\t5\nCI\tcompleted\tsuccess\t2\t6\n' > "$FAKE/workflows"
+check "--checks: a cancelled run that reported no checks still counts" "$(verdict_of)" "3 verdict: red"
 : > "$FAKE/checks"; : > "$FAKE/workflows"
 check "--checks: nothing reported is green" "$(verdict_of)" "0 verdict: green"
 check "--checks: a head that is not the PR's head fails" "$(verdict_of "$(printf 'f%.0s' {1..40})")" "1"
