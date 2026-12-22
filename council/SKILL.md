@@ -37,7 +37,7 @@ Done when every voice has answered or is `no answer`, and every claim in the ans
 
 ## Recording
 
-- **Decision log.** One row per council once its outcome is settled, by `~/.claude/skills/recap-pr/LEDGER.md`: `phase council`, `source council`, `asked yes` when the user called the council and `no` otherwise, the outcome as `decision`, each voice's position or tier in a few words as `why`, evidence `head <sha>, rounds <n>`, and result `accepted`, or `open` for a decision left to the user. A risk call is `accepted` whether it says merge or ask: an ask's question lives in pr-loop step 8's question and hand-back, not in the PR's open questions.
+- **Decision log.** One row per council once its outcome is settled, by `~/.claude/skills/recap-pr/LEDGER.md`: `phase council`, `source council`, `asked yes` when the user called the council and `no` otherwise, the outcome as `decision`, each voice's position, or its door and blast radius, in a few words as `why`, evidence `head <sha>, rounds <n>`, and result `accepted`, or `open` for a decision left to the user. A risk call is `accepted` whether it says merge or ask: an ask's question lives in pr-loop step 8's question and hand-back, not in the PR's open questions.
 - **PR description.** Each council adds a table under a `## Council` heading between `<!-- council:start -->` and `<!-- council:end -->`, newest last, editing the body as `/pr`'s **Editing the body** says, so a bot writing back an older copy doesn't drop the table unseen; `log.sh` leaves that block out of the body hash, so adding a table never stales Spec's read. Write `no answer` for a voice that gave none; every cell comes from an answer. A council held before the PR exists goes into the body when the PR opens.
 
 ```markdown
@@ -53,13 +53,13 @@ Design pause on the upload queue · 2 rounds · consensus
 | Gemini 4 Neon | one queue | agrees |
 | Running agent | one queue | agrees |
 
-Risk call on 1a2b3c4 · merge (all two-way)
+Risk call on 1a2b3c4 · merge, contained (all two-way)
 
 | Voice | Door | Why | Blast radius |
 | --- | --- | --- | --- |
-| GPT 6.3 Astra | two-way | a revert restores the old retry timing; nothing is stored | upload retries |
-| Fable 5.2 | two-way | no stored data changes shape | upload retries |
-| Gemini 4 Neon | two-way | only in-memory retry state changes | users see failures sooner |
-| Running agent | two-way | the diff writes nothing outside the request | upload retries |
+| GPT 6.3 Astra | two-way | a revert restores the old retry timing; nothing is stored | contained: upload retries |
+| Fable 5.2 | two-way | no stored data changes shape | contained: upload retries |
+| Gemini 4 Neon | two-way | only in-memory retry state changes | contained: users see upload failures sooner |
+| Running agent | two-way | the diff writes nothing outside the request | contained: upload retries |
 <!-- council:end -->
 ```
