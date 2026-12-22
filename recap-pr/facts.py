@@ -29,10 +29,11 @@ without a warning. --dry-run prints the block and writes nothing.
 --record-only rewrites only the review record, keeping every fact as it stands, so a pass that read
 the facts stays clean; a full write ends with one, so its record describes the description it left.
 
---checks reads every check run, workflow run and commit status on <head>, which must be the PR's live
-head as a full 40-character SHA, and prints one `<kind>\t<name>\t<result>` line each, then a last
-`verdict: green|red|pending`. It exits 0 for green (every result success, neutral or skipped), 3 for
-red (any other finished result, including cancelled), 4 for pending (nothing red, something unfinished),
+--checks reads the check runs (the newest attempt per check suite and name), workflow runs and commit
+statuses on <head>, which must be the PR's live head as a full 40-character SHA, and prints one
+`<kind>\t<name>\t<result>` line each, then a last `verdict: green|red|pending`. It exits 0 for green
+(every result success, neutral or skipped; a commit status only success), 3 for red (any other finished
+result, including cancelled), 4 for pending (nothing red, something unfinished or waiting for approval),
 and 1 for an error, including any failed read. It fetches, runs and writes nothing else.
 """
 

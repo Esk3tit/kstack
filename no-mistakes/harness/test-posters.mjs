@@ -396,6 +396,29 @@ test('a fullstack results value cannot close the header block early', () => {
   assert.ok(out.trimEnd().endsWith('<!-- no-mistakes:end -->'));
 });
 
+test('a second fullstack post replaces the old header and keeps every case name literal', () => {
+  const { home, work } = sandbox();
+  const bin = join(home, 'bin-body');
+  mkdirSync(bin, { recursive: true });
+  const old = '<!-- no-mistakes:start -->\n### no-mistakes: ❌ FAIL\n<!-- no-mistakes:end -->\n\nIntro\n\n<!-- facts:start -->\nfacts\n<!-- facts:end -->';
+  writeFileSync(join(home, 'body.md'), old);
+  writeFileSync(join(bin, 'gh'), `#!/bin/sh\n[ "$2" = view ] && cat '${join(home, 'body.md')}'\nexit 0\n`, { mode: 0o755 });
+  const dir = join(home, 'fs-second-post');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'results.json'), JSON.stringify({
+    frontend: { repo: REPO, pr: 7, status: 'PASS', revision: 'abc1234' }, backend: { status: 'PASS', revision: 'def5678' },
+    roundtrip: [{ name: 'Save value ending in $&', pass: true }, { name: "Save currency symbol '$'", pass: true }],
+  }));
+  const r = node(POSTERS.fullstack, ['--results', join(dir, 'results.json')], { home, cwd: work, env: { PATH: `${bin}:${process.env.PATH}` } });
+  assert.equal(r.status, 0, r.stderr);
+  const body = readFileSync(join(dir, 'pr-body-7.md'), 'utf8');
+  assert.doesNotMatch(body, /FAIL/);
+  assert.equal(body.split('<!-- no-mistakes:end -->').length, 2);
+  assert.equal(body.split('<!-- facts:start -->').length, 2);
+  assert.match(body, /Save value ending in \$&\n/);
+  assert.match(body, /Save currency symbol '\$'\n/);
+});
+
 test('the fullstack verdict comes from its layers and cases, never a declared one', () => {
   const { home, work } = sandbox();
   const header = (name, results) => fullstackSummary(home, work, name, results);

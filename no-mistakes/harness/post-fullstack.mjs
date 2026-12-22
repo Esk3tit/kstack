@@ -113,7 +113,7 @@ function buildHeader() {
 
 function spliceBody(body, block) {
   const b = body || '';
-  if (MARK_REGION.test(b)) return b.replace(MARK_REGION, block);
+  if (MARK_REGION.test(b)) return b.replace(MARK_REGION, () => block);
   return b ? `${block}\n\n${b}` : block;
 }
 
