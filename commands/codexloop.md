@@ -102,7 +102,7 @@ Take the next round's scope from the first rule that applies:
 
 ### Design pause
 
-Five fixing rounds clustered in one area say the design is edge-case-prone, and the next move is a design that removes the cause rather than another round; the council chooses it, and the user hears only what the council leaves to them. Once the rules above pick a round, run this check before it starts. A **pause row** is a decision-log row whose decision starts `design pause`, with a round row's fields apart from those named here.
+A repo rule that stops patching one class of defect (a limit on fixes to it) goes to the council's decision mode when it trips, in every mode of this command, and its outcome is handled as the cluster's below. Five fixing rounds clustered in one area say the design is edge-case-prone, and the next move is a design that removes the cause rather than another round; the council chooses it, and the user hears only what the council leaves to them. Once the rules above pick a round, run this check before it starts. A **pause row** is a decision-log row whose decision starts `design pause`, with a round row's fields apart from those named here.
 
 1. Read the branch's last pause row. While its result is `open`, only a reply the user gave after it lets the run go on: log that reply as a pause row with source `you`, decision `design pause answered on <branch>: <the answer>` and result `accepted`. With no reply, exit `STATUS=PAUSED`.
 2. Count the branch's round rows that say `fixed`, from its last `accepted` pause row, or else from its first round row. With fewer than five, the round starts.
