@@ -100,8 +100,8 @@ branch_rows() {
 
 commit_of() { git rev-parse --verify --quiet "$1^{commit}" || die "not a commit in this repo: $1"; }
 
-# Hashes the PR body's own text: the review bots' summaries, the council's tables and the review record
-# inside facts.py's block are dropped (an unclosed one is kept), as are blank lines, trailing spaces and carriage returns.
+# Hashes the PR body's own text: the review bots' summaries, the council's tables, /no-mistakes' verdict
+# blocks and the review record inside facts.py's block are dropped (an unclosed one is kept), as are blank lines, trailing spaces and carriage returns.
 body_hash() {
   tr -d '\r' < "$1" | awk '
     function closer(l) {
@@ -110,6 +110,10 @@ body_hash() {
       if (l ~ /<!-- This is an auto-generated comment: release notes by coderabbit\.ai -->/) return "<!-- end of auto-generated comment: release notes by coderabbit\\.ai -->"
       if (l ~ /<!-- CURSOR_SUMMARY -->/) return "<!-- /CURSOR_SUMMARY -->"
       if (l ~ /^[ \t]*<!-- council:start -->[ \t]*$/) return "^[ \t]*<!-- council:end -->[ \t]*$"
+      if (l ~ /^[ \t]*<!-- no-mistakes[a-z0-9-]*:start -->[ \t]*$/) {
+        n = l; sub(/^[ \t]*<!-- /, "", n); sub(/:start -->[ \t]*$/, "", n)
+        return "^[ \t]*<!-- " n ":end -->[ \t]*$"
+      }
       return ""
     }
     function keep(l) { sub(/[ \t]+$/, "", l); if (l != "") print l }
