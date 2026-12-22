@@ -210,10 +210,6 @@ Every post here goes the specialists' way (`$FE/SKILL.md` §8): print the comman
   preserved; updated in place on re-run. `gh` failure on a target → still writes `summary.md`, prints
   `pr_post=<repo>#<pr>:failed`. No PR → `pr_post=no-pr`. The verdict is never lost.
 
-**Overall = PASS** only if every verifiable case passed (fullstack: FE + BE + every round-trip case);
-**FAIL** if any failed (a non-persisting UI write is a first-class FAIL); **BLOCKED** if the run couldn't
-be trusted.
-
 ## 6. Confidentiality & data handling
 
 - **Non-production only** — preview = redacted preview DB branch, or localhost dev; never prod.

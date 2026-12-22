@@ -261,6 +261,7 @@ check "--evidence: a full-stack header decides over a frontend PASS" "$(evidence
 $(fs "⛔ BLOCKED" "?" "?")")" "5 verdict: no wide evidence"
 check "--evidence: a one-PR full-stack PASS needs only this PR's side at the head" "$(evidence_of "$(fs "✅ PASS" "$other" "${head:0:7}")")" "0 verdict: wide evidence holds"
 check "--evidence: in a set, the sibling's side must be at its head" "$(evidence_of "$(fs "✅ PASS" "$head" "$other")" "$other") $(evidence_of "$(fs "✅ PASS" "$head" "${other:0:7}0")" "$other")" "0 verdict: wide evidence holds 5 verdict: no wide evidence"
+check "--evidence: an empty sibling head is refused, not taken for none" "$(evidence_of "$(fs "✅ PASS" "$head" "$other")" "")" "1 "
 check "--evidence: any block reading FAIL, whatever commit it tested, exits 3" "$(evidence_of "$(fe "$head")
 $(nm no-mistakes-backend "❌ FAIL" "**Verified at:** \`$other\`")")" "3 verdict: fail"
 check "--evidence: a FAIL block that lost its closing marker fails, beside a wide PASS too" "$(evidence_of "$(fe "$head")

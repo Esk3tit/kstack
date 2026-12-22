@@ -463,8 +463,8 @@ def wide_gap(blocks, head, sibling):
 
 
 def evidence_mode(pr, head, sibling=None):
-    for sha in (head, sibling or "0" * 40):
-        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+    for sha in (head, sibling):
+        if sha is not None and not re.fullmatch(r"[0-9a-f]{40}", sha):
             fail(f"{sha} is not a full 40-character SHA")
     blocks = read_verdicts(live_body(pr, head))
     for marker, (verdict, commits, intent) in blocks.items():
