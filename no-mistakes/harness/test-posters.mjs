@@ -453,6 +453,23 @@ test('a second backend post replaces the old block and keeps every case name lit
   assert.match(body, /x &lt;!-- no-mistakes-backend:end --> y/);
 });
 
+test('a backend run marked BLOCKED posts BLOCKED, and a failed case still posts FAIL', () => {
+  const { home } = sandbox();
+  const project = join(home, 'project');
+  config(project);
+  const dir = join(home, '.no-mistakes-backend', RUN);
+  mkdirSync(dir, { recursive: true });
+  const verdict = (results) => {
+    writeFileSync(join(dir, 'results.json'), JSON.stringify({ revision: 'abc1234', ...results }));
+    const r = node(POSTERS.results, ['--pr', '25', '--run', RUN, '--repo', REPO], { home, cwd: project, env: ghServing(home, '') });
+    assert.equal(r.status, 0, r.stderr);
+    return readFileSync(join(dir, 'pr-body.md'), 'utf8').match(/### no-mistakes-backend: (.+)/)[1];
+  };
+  assert.equal(verdict({ cases: [{ name: 'create', pass: true }] }), '✅ PASS');
+  assert.equal(verdict({ status: 'BLOCKED', cases: [{ name: 'create', pass: true }] }), 'BLOCKED');
+  assert.equal(verdict({ status: 'BLOCKED', cases: [{ name: 'create', pass: false }] }), '❌ FAIL');
+});
+
 test('the fullstack verdict comes from its layers and cases, never a declared one', () => {
   const { home, work } = sandbox();
   const header = (name, results) => fullstackSummary(home, work, name, results);

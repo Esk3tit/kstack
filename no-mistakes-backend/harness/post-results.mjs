@@ -22,9 +22,10 @@
 //   the allow rule that approves it (stderr). If the post is already blocked, it reports that instead.
 //
 // results.json: {
-//   revision, dbTarget, intentSource, status?,
+//   revision, dbTarget, intentSource, status?: "BLOCKED",
 //   cases: [{ name, pass, request, response, dbCheck }]
 // }
+// The verdict is FAIL when a case failed, else BLOCKED when status says so, else PASS.
 //
 // On no-PR / no loaded config / gh failure: writes <run-dir>/summary.md, prints
 // pr_post=no-pr | pr_post=failed, exits non-zero — the verdict is never lost.
@@ -92,9 +93,9 @@ const configWords = loaded.path ? ['--config', resolve(loaded.path)] : [];
 
 // --- Build the two surfaces. ------------------------------------------------
 function overallStatus() {
-  if (results.status) return String(results.status).toUpperCase();
   const cases = Array.isArray(results.cases) ? results.cases : [];
-  return cases.some((c) => c.pass === false) ? 'FAIL' : 'PASS';
+  if (cases.some((c) => c.pass === false)) return 'FAIL';
+  return results.status ? String(results.status).toUpperCase() : 'PASS';
 }
 
 const cases = Array.isArray(results.cases) ? results.cases : [];

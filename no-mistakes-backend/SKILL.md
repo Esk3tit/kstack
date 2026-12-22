@@ -279,6 +279,8 @@ Collect the run's evidence into `~/.no-mistakes-backend/$RUN/` and build `result
 ```
 
 `request`/`response`/`dbCheck` are **already-redacted** strings (no `Authorization`, no secrets).
+A run that ends BLOCKED (§6, §10) adds `"status": "BLOCKED"` and lists only the cases it observed; a
+failed case still makes the posted verdict FAIL.
 
 Post in two steps. First print the post command from the project checkout (if §0's loader took
 `--config`, `--project` or `--cwd`, pass the same flag here, so it picks the same config):

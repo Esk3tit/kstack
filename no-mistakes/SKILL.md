@@ -245,7 +245,8 @@ be trusted.
   app(s)/persona, the target (localhost or preview namespace + API host + DB branch), and what is NOT
   covered (the other stack if single-stack, the other frontend, role matrix, full async chains). A case the caller names as required (pr-loop's
   wide merge names its journeys) that stays unverified makes the run `BLOCKED reason=required-case-unverified`
-  (in a full-stack run, the results' `status` and `reason`), unless a more specific reason, such as §4's
+  (posted as the results' `status: "BLOCKED"`: a full-stack run's with its `reason`, a frontend run's with
+  the reason in `gaps`, a backend run's as its §7 says), unless a more specific reason, such as §4's
   `preview-auth`, says why, or a failure makes it FAIL.
 - `NOMISTAKES_STATUS=FAIL` — one+ behaviors broken. In a fullstack run this **includes a UI action whose
   write did not persist correctly to the preview DB** (the round-trip mismatch is a first-class FAIL). Each

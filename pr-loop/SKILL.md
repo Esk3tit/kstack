@@ -100,7 +100,7 @@ Done when every block's `Merge` line is filled, every `Merge-ready: yes` PR in a
 
 ## When a PR merges
 
-During step 8, MERGE.md item 5 decides when MERGED.md runs, even when a watch reports the merge first. When step 8 merges a PR, the user says one merged, or a watch or live read shows it merged, follow [MERGED.md](MERGED.md): retire the run's resources, close what the PRs finished, report the deploy, and settle the thread.
+During step 8, MERGE.md item 5 decides when MERGED.md runs, even when a watch reports the merge first. When step 8 merges a PR, the user says one merged, or a watch or live read shows it merged, follow [MERGED.md](MERGED.md): close what the PRs finished, report the deploy, retire the run's resources, and settle the thread.
 
 ## Waits, delegation and close-out
 
