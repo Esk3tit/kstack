@@ -279,14 +279,19 @@ def own_block(body):
     return body[start:end + len(END)] if start != -1 and end > start else None
 
 
+COUNCIL = re.compile(r"^[ \t]*<!-- council:start -->[ \t]*$.*?^[ \t]*<!-- council:end -->[ \t]*$", re.M | re.S)
+
+
 def own_text(body):
-    """log.sh's hash of the body without this block, so bots' summaries and blank lines don't count."""
+    """log.sh's hash of the body without this block, so bots' summaries and blank lines don't count, plus the
+    council's tables, which that hash leaves out for Spec but a bot's stale copy must not drop unseen."""
     start, end = body.find(START), body.find(END)
     rest = body[:start] + body[end + len(END):] if start != -1 and end > start else body
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write(rest)
     try:
-        return run([str(Path(__file__).resolve().with_name("log.sh")), "--body-hash", f.name]).stdout.strip()
+        tables = "".join(m.group(0) for m in COUNCIL.finditer(rest))
+        return run([str(Path(__file__).resolve().with_name("log.sh")), "--body-hash", f.name]).stdout.strip() + tables
     finally:
         os.unlink(f.name)
 
