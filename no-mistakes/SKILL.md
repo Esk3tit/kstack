@@ -124,6 +124,12 @@ localhost. Post via the `$BE` poster. The router's verdict mirrors the backend r
 
 ## 4. Full-stack round-trip (the headline flow)
 
+**Revisions (gate).** Before any case, run each specialist's revision gate on the resolved preview:
+`$FE/SKILL.md` §1 item 4 on `feUrl`, and `$BE/SKILL.md` §1 item 5 (revision, then migration) on
+`apiUrl` and the preview DB branch. Either layer unconfirmed → `BLOCKED reason=revision-mismatch`
+(`migration-mismatch` for the DB branch). Each layer's `revision` in `results.json` is the commit its
+gate saw running, never the PR head copied over.
+
 **Auth.** When the backend app's auth profile is `kind: propelauth`, mint a Bearer with no browser for
 API+DB ground-truth from the backend app's `repoPath` via the configured secrets tool — e.g. (when
 `secretsTool=doppler`): `cd "$NM_CHECKOUT_BASE/<backend repo>" && doppler run -- node "$FE/harness/api-token.mjs" --json "$EMAIL"`,
@@ -183,8 +189,8 @@ Every post here goes the specialists' way (`$FE/SKILL.md` §8): print the comman
     "overall": "PASS|FAIL|BLOCKED",
     "intent": "<who supplied the checklist>",
     "preview": {"namespace": "...", "apiHost": "...", "dbBranch": "<preview branch>", "feUrl": "<preview frontend URL>"},
-    "frontend": {"name": "<frontend app>", "repo": "<owner>/<frontend>", "pr": 522, "revision": "<commit tested, as its layer's results give it>", "status": "PASS", "detailUrl": "..."},
-    "backend":  {"name": "<backend app>", "repo": "<owner>/<backend>", "pr": 1980, "revision": "<commit tested, as its layer's results give it>", "status": "PASS", "detailUrl": "..."},
+    "frontend": {"name": "<frontend app>", "repo": "<owner>/<frontend>", "pr": 522, "revision": "<running commit its §4 revision gate saw>", "status": "PASS", "detailUrl": "..."},
+    "backend":  {"name": "<backend app>", "repo": "<owner>/<backend>", "pr": 1980, "revision": "<running commit its §4 revision gate saw>", "status": "PASS", "detailUrl": "..."},
     "roundtrip": [{"name": "create record via UI persists to DB", "pass": true}]
   }
   ```
@@ -237,7 +243,7 @@ be trusted.
 - `NOMISTAKES_STATUS=FAIL` — one+ behaviors broken. In a fullstack run this **includes a UI action whose
   write did not persist correctly to the preview DB** (the round-trip mismatch is a first-class FAIL). Each
   FAIL lists suspected cause + evidence.
-- `NOMISTAKES_STATUS=BLOCKED reason=<needs-config|unclear-scope|needs-setup|missing-sibling-skill|porter-auth|frontend-undetected|preview-unreachable|neon-branch-unresolved|out-of-scope-target|unclear-intent|preview-auth|app-not-up|no-creds|required-case-unverified|indeterminate>`
+- `NOMISTAKES_STATUS=BLOCKED reason=<needs-config|unclear-scope|needs-setup|missing-sibling-skill|porter-auth|frontend-undetected|preview-unreachable|neon-branch-unresolved|out-of-scope-target|revision-mismatch|migration-mismatch|unclear-intent|preview-auth|app-not-up|no-creds|required-case-unverified|indeterminate>`
   — couldn't route, run, or trust the run; state what's needed. (`needs-config` = no/invalid
   `.no-mistakes.json` resolved; see `no-mistakes/config/README.md` + `no-mistakes/config/examples/*`.)
 
