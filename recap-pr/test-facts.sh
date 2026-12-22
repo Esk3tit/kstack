@@ -33,7 +33,8 @@ def serve(name, default, key, shape, extra=None):
     if os.path.exists(os.path.join(fake, "gh_fail")) and name in read("gh_fail").split():
         sys.exit(f"stand-in gh: the {name} read failed")
     text = read(name) if os.path.exists(os.path.join(fake, name)) else default
-    items = [shape((line.split("\t") + ["", ""])[:3]) for line in text.splitlines() if line]
+    rows = [(line.split("\t") + [""] * 4)[:5] + [str(n)] for n, line in enumerate(l for l in text.splitlines() if l)]
+    items = [shape(r) for r in rows]
     pages = [items[i:i + 1] for i in range(len(items))] or [[]]
     for page in pages if "--paginate" in a else pages[:1]:
         print(json.dumps({key: page, **(extra or {})}))
@@ -69,11 +70,12 @@ elif a[0] == "api" and "PATCH" in a:
     print("{}")
 elif a[:2] == ["api", "repos/o/r"]:
     print(read("default").strip() if os.path.exists(os.path.join(fake, "default")) else "main")
-elif a[0] == "api" and "/check-runs?per_page=100" in a[1]:
+elif a[0] == "api" and "/check-runs?filter=all&per_page=100" in a[1]:
     extra = os.path.join(fake, "extra_check")
     serve("checks", "build\tcompleted\tsuccess\ne2e | webkit\tin_progress\t\nlint\tcompleted\tsuccess"
           + ("\n" + read("extra_check").strip() if os.path.exists(extra) else ""),
-          "check_runs", lambda r: {"name": r[0], "status": r[1], "conclusion": r[2] or None})
+          "check_runs", lambda r: {"name": r[0], "status": r[1], "conclusion": r[2] or None,
+                                   "check_suite": {"id": int(r[3] or r[5])}, "id": int(r[4] or r[5])})
 elif a[0] == "api" and "/actions/runs?head_sha=" in a[1] and a[1].endswith("&per_page=100"):
     serve("workflows", "CI\tcompleted\tsuccess",
           "workflow_runs", lambda r: {"name": r[0], "status": r[1], "conclusion": r[2] or None})
@@ -207,6 +209,12 @@ check "--checks lists each row with its kind" "$(python3 "$D/facts.py" 7 --check
 check "--checks writes nothing to the description" "$([ "$(cat "$FAKE/body")" = "$body_before" ] && echo unchanged || echo changed)" "unchanged"
 printf 'build\tcompleted\tfailure\nbuild\tcompleted\tskipped\n' > "$FAKE/checks"
 check "--checks: a same-named check red in one suite is red though another suite skipped it" "$(verdict_of) $(python3 "$D/facts.py" 7 --checks "$head" | grep -c '^check	build	')" "3 verdict: red 2"
+printf 'build\tcompleted\tfailure\t1\t1\nbuild\tcompleted\tsuccess\t1\t2\nlint\tcompleted\tsuccess\t2\t3\n' > "$FAKE/checks"
+check "--checks: a re-run's newest attempt in a suite replaces its earlier one" "$(verdict_of) $(python3 "$D/facts.py" 7 --checks "$head" | grep -c '^check	build	')" "0 verdict: green 1"
+printf 'build\tcompleted\tsuccess\t1\t2\nbuild\tcompleted\tfailure\t1\t1\n' > "$FAKE/checks"
+check "--checks: the newest attempt wins whatever order the API lists them" "$(verdict_of)" "0 verdict: green"
+printf '\tcompleted\tsuccess\n' > "$FAKE/workflows"
+check "--checks: a workflow run with no name is still read" "$(python3 "$D/facts.py" 7 --checks "$head" | grep -c '^workflow	unnamed workflow	success')" "1"
 : > "$FAKE/checks"; : > "$FAKE/statuses"; printf 'CI\tcompleted\tfailure\n' > "$FAKE/workflows"
 check "--checks: a failed workflow run with no check runs is red" "$(verdict_of)" "3 verdict: red"
 printf 'build\tcompleted\tsuccess\n' > "$FAKE/checks"; printf 'CI\tcompleted\tsuccess\n' > "$FAKE/workflows"
@@ -231,14 +239,14 @@ for source in checks workflows statuses; do
 done
 rm -f "$FAKE/gh_fail"
 check "a failing read fails the facts block too" "$(echo statuses > "$FAKE/gh_fail"; python3 "$D/facts.py" 7 --dry-run >/dev/null 2>&1; echo $?; rm -f "$FAKE/gh_fail")" "1"
-check "a status passes only with success; the rest of the unlisted results are red" "$(PYTHONDONTWRITEBYTECODE=1 python3 - "$D/facts.py" <<'PY'
+check "a status passes only with success; a run waiting for approval is pending; the rest of the unlisted results are red" "$(PYTHONDONTWRITEBYTECODE=1 python3 - "$D/facts.py" <<'PY'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("facts", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 rows = [("status", "neutral"), ("status", "error"), ("status", "failure"), ("check", "stale"), ("check", "startup_failure"),
         ("check", "action_required"), ("check", "timed_out"), ("workflow", "something_new"), ("check", "completed")]
 print(" ".join(m.verdict([(kind, "n", result)]) for kind, result in rows), m.verdict([]))
 PY
-)" "red red red red red red red red red green"
+)" "red red red red red pending red red red green"
 rm -f "$FAKE/checks" "$FAKE/workflows" "$FAKE/statuses"
 
 printf '## Summary\n\nDoes the thing.\n\n<!-- Macroscope'"'"'s pull request summary starts here -->\nmacroscope\n<!-- Macroscope'"'"'s pull request summary ends here -->\n' > "$FAKE/body"

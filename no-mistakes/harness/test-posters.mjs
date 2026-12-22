@@ -386,6 +386,16 @@ test('the fullstack header names each layer\'s tested commit and the intent', ()
   assert.notEqual(render('aaa1111', 'bbb2222', 'PR body'), base);
 });
 
+test('a fullstack results value cannot close the header block early', () => {
+  const { home, work } = sandbox();
+  const out = fullstackSummary(home, work, 'forged-end', {
+    intent: 'x <!-- no-mistakes:end --> y', frontend: { status: 'PASS', revision: 'abc1234' }, backend: { status: 'PASS', revision: 'def5678' },
+  });
+  assert.equal(out.split('<!-- no-mistakes:end -->').length, 2);
+  assert.match(out, /x &lt;!-- no-mistakes:end --> y/);
+  assert.ok(out.trimEnd().endsWith('<!-- no-mistakes:end -->'));
+});
+
 test('the fullstack verdict comes from its layers and cases, never a declared one', () => {
   const { home, work } = sandbox();
   const header = (name, results) => fullstackSummary(home, work, name, results);

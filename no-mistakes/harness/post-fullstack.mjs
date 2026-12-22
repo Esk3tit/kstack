@@ -93,7 +93,6 @@ function detailCell(side) {
 
 function buildHeader() {
   const lines = [];
-  lines.push(MARK_START);
   lines.push(`### no-mistakes: ${badge(overall)}${overallNote ? ` ${esc(overallNote)}` : ''}  (FE ${mark(fe.status)} · BE ${mark(be.status)} · round-trip ${rtBadge})`);
   lines.push(`**Verified at:** FE \`${fe.revision ?? '?'}\` · BE \`${be.revision ?? '?'}\`  ·  **Intent:** ${r.intent ?? 'unknown'}`);
   lines.push(`**Preview:** \`${pv.namespace ?? '?'}\`  ·  **API:** \`${pv.apiHost ?? '?'}\`  ·  **DB:** \`${pv.dbBranch ?? '?'}\``);
@@ -109,8 +108,7 @@ function buildHeader() {
     for (const c of rt) lines.push(`- ${c.pass ? '✅' : '❌'} ${esc(c.name)}`);
     lines.push('');
   }
-  lines.push(MARK_END);
-  return lines.join('\n');
+  return `${MARK_START}\n${lines.join('\n').replace(/<!--/g, '&lt;!--')}\n${MARK_END}`;
 }
 
 function spliceBody(body, block) {

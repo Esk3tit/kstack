@@ -125,16 +125,22 @@ def finished_or_state(item):
 def read_checks(slug, head):
     """Every CI result on the head as (kind, name, result), sorted by name: a conclusion once finished, else its state."""
     rows = []
-    for item in api_items(f"repos/{slug}/commits/{head}/check-runs?per_page=100", "check_runs"):
+    newest = {}
+    # filter=all, then the newest attempt per suite and name: the default filter can drop a same-named run.
+    for item in api_items(f"repos/{slug}/commits/{head}/check-runs?filter=all&per_page=100", "check_runs"):
+        key = ((item.get("check_suite") or {}).get("id"), item["name"])
+        if key not in newest or item["id"] > newest[key]["id"]:
+            newest[key] = item
+    for item in newest.values():
         rows.append(("check", item["name"], finished_or_state(item)))
     for item in api_items(f"repos/{slug}/actions/runs?head_sha={head}&per_page=100", "workflow_runs"):
-        rows.append(("workflow", item["name"], finished_or_state(item)))
+        rows.append(("workflow", item.get("name") or item.get("path") or "unnamed workflow", finished_or_state(item)))
     for item in api_items(f"repos/{slug}/commits/{head}/status?per_page=100", "statuses"):
         rows.append(("status", item["context"], item["state"]))
     return sorted(rows, key=lambda row: (row[1], row[0], row[2]))
 
 
-IN_FLIGHT = {"queued", "in_progress", "waiting", "requested", "pending"}
+IN_FLIGHT = {"queued", "in_progress", "waiting", "requested", "pending", "action_required"}
 PASSING = {"success", "neutral", "skipped"}
 
 
