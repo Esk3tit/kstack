@@ -86,7 +86,7 @@ Merge-ready: <yes | yes, after <sibling PR> merges | no: what blocks it>
 Merge: <merged <merge sha>, risk <tier>: <reason> | your call: risk high: <reason> | your call: <a gate blocker> | your call: repo not opted in | not ready>
 ```
 
-Step 8 fills the `Merge` line; then hand back the blocks.
+Step 8 fills the `Merge` line, and brings `CI on this head` up to its gate's last read when it read one; then hand back the blocks.
 
 After a FAIL from step 3, `Merge-ready: no: <its ERROR>` comes first among the blockers, naming any commits left unpushed. A deploy job's result is reported but never sets `Merge-ready: no`; a failed reviewer, an open finding, a failing or still-pending required CI check, a required pass this run recorded `not-reviewed` on the final head, or `log.sh --check` exiting non-zero does. A description edit after the hand-back (a settled question) reruns Spec and the check before a `yes` stands again.
 
