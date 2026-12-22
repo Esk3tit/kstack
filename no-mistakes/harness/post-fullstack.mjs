@@ -77,11 +77,14 @@ const rtPass = rt.filter((c) => c.pass).length;
 const VERDICTS = ['PASS', 'BLOCKED', 'FAIL'];
 const known = (s) => VERDICTS.includes(s);
 const failed = fe.status === 'FAIL' || be.status === 'FAIL' || rtPass < rt.length;
-const unknownLayer = !known(fe.status) || !known(be.status);
-// A declared verdict can only be worsened by its parts; a BLOCKED layer under PASS is the allowed preview-auth gap.
-const floor = failed ? 'FAIL' : unknownLayer ? 'BLOCKED' : 'PASS';
+// The DB round-trip proof lives in the backend layer; only a frontend may be BLOCKED (preview-auth) under a PASS.
+const floor = failed ? 'FAIL' : (be.status !== 'PASS' || !known(fe.status)) ? 'BLOCKED' : 'PASS';
 const strict = failed ? 'FAIL' : (fe.status === 'PASS' && be.status === 'PASS') ? 'PASS' : 'BLOCKED';
-const overall = known(r.overall) ? VERDICTS[Math.max(VERDICTS.indexOf(r.overall), VERDICTS.indexOf(floor))] : strict;
+const declared = r.overall == null || String(r.overall).trim() === '' ? null : String(r.overall).trim();
+const [word, ...rest] = declared ? declared.split(/\s+/) : [];
+const declaredVerdict = declared == null ? null : known(word) ? word : 'BLOCKED';
+const overall = declaredVerdict ? VERDICTS[Math.max(VERDICTS.indexOf(declaredVerdict), VERDICTS.indexOf(floor))] : strict;
+const overallNote = overall === 'BLOCKED' && declaredVerdict === 'BLOCKED' ? (known(word) ? rest.join(' ') : declared) : '';
 const rtBadge = rt.length === 0 ? '—' : (rtPass === rt.length ? '✅' : '❌');
 
 function detailCell(side) {
@@ -93,7 +96,7 @@ function detailCell(side) {
 function buildHeader() {
   const lines = [];
   lines.push(MARK_START);
-  lines.push(`### no-mistakes: ${badge(overall)}  (FE ${mark(fe.status)} · BE ${mark(be.status)} · round-trip ${rtBadge})`);
+  lines.push(`### no-mistakes: ${badge(overall)}${overallNote ? ` ${esc(overallNote)}` : ''}  (FE ${mark(fe.status)} · BE ${mark(be.status)} · round-trip ${rtBadge})`);
   lines.push(`**Verified at:** FE \`${fe.revision ?? '?'}\` · BE \`${be.revision ?? '?'}\`  ·  **Intent:** ${r.intent ?? 'unknown'}`);
   lines.push(`**Preview:** \`${pv.namespace ?? '?'}\`  ·  **API:** \`${pv.apiHost ?? '?'}\`  ·  **DB:** \`${pv.dbBranch ?? '?'}\``);
   if (pv.feUrl) lines.push(`**Open the preview UI →** ${pv.feUrl}  _(preview target; point-in-time)_`);

@@ -393,6 +393,8 @@ test('a declared fullstack PASS never outranks a failed or missing part', () => 
     return readFileSync(join(dir, 'summary.md'), 'utf8').match(/### no-mistakes: (\S+ \S+)/)[1];
   };
   const pass = { status: 'PASS' };
+  const header = (name, results) => { verdict(name, results); return readFileSync(join(home, `v-${name}`, 'summary.md'), 'utf8'); };
+  assert.match(header('reason-shown', { overall: 'BLOCKED reason=required-case-unverified', frontend: pass, backend: pass }), /### no-mistakes: ⚠️ BLOCKED reason=required-case-unverified  \(FE/);
   assert.equal(verdict('ok', { overall: 'PASS', frontend: pass, backend: pass, roundtrip: [{ name: 'save', pass: true }] }), '✅ PASS');
   assert.equal(verdict('no-layers', { overall: 'PASS' }), '⚠️ BLOCKED');
   assert.equal(verdict('failed-case', { overall: 'PASS', frontend: { status: 'BLOCKED' }, backend: pass, roundtrip: [{ name: 'save', pass: false }] }), '❌ FAIL');
@@ -400,6 +402,10 @@ test('a declared fullstack PASS never outranks a failed or missing part', () => 
   assert.equal(verdict('required-gap', { overall: 'BLOCKED', frontend: pass, backend: pass }), '⚠️ BLOCKED');
   assert.equal(verdict('auth-gap', { overall: 'PASS', frontend: { status: 'BLOCKED' }, backend: pass }), '✅ PASS');
   assert.equal(verdict('undeclared', { frontend: { status: 'BLOCKED' }, backend: pass }), '⚠️ BLOCKED');
+  assert.equal(verdict('be-blocked', { overall: 'PASS', frontend: pass, backend: { status: 'BLOCKED' } }), '⚠️ BLOCKED');
+  assert.equal(verdict('both-blocked', { overall: 'PASS', frontend: { status: 'BLOCKED' }, backend: { status: 'BLOCKED' } }), '⚠️ BLOCKED');
+  assert.equal(verdict('with-reason', { overall: 'BLOCKED reason=required-case-unverified', frontend: pass, backend: pass }), '⚠️ BLOCKED');
+  assert.equal(verdict('unknown-word', { overall: 'GREEN', frontend: pass, backend: pass }), '⚠️ BLOCKED');
 });
 
 test('the fullstack poster reads its results from the frontend run', () => {
