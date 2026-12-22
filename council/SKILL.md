@@ -53,12 +53,12 @@ Design pause on the upload queue · 2 rounds · consensus
 | Gemini 4 Neon | one queue | agrees |
 | Running agent | one queue | agrees |
 
-Risk on 1a2b3c4 · tier medium (median)
+Risk on 1a2b3c4 · tier medium (no rule; median)
 
-| Voice | Tier | Reason |
-| --- | --- | --- |
-| GPT 6.3 Astra | medium | changes when uploads retry; a revert restores it |
-| Fable 5.2 | low | no stored data changes shape |
-| Gemini 4 Neon | medium | users see failures sooner |
+| Voice | Rule | Tier | Reason |
+| --- | --- | --- | --- |
+| GPT 6.3 Astra | none | medium | changes when uploads retry; a revert restores it |
+| Fable 5.2 | none | low | no stored data changes shape |
+| Gemini 4 Neon | none | medium | users see failures sooner |
 <!-- council:end -->
 ```
