@@ -22,6 +22,7 @@ Read the line and the risk doc from the base branch as just fetched (`git fetch 
    - every check, workflow run and status on that head finished green, deploys included: `python3 ~/.claude/skills/recap-pr/facts.py <pr> --checks <head>` exits 0 (3: one is red, named on its row; 4: one is still running). One still running is waited on to its deadline (COMMENTS.md, **Waits**), watching every pending check, deploys too (outside T3, `gh-axi pr checks <pr>` until none is pending), and then the gate is read again from its first item, where a check still running past its deadline leaves the PR unmerged; a summary such as `gh-axi pr checks` or `pull_request_read` only tracks that wait, since it keeps one result per name and can hide a red run;
    - no unresolved thread or open review-body item (COMMENTS.md) remains, and `log.sh --check <head> <pr>` exits 0, so Spec read the current description;
    - the description still holds every council table logged for this PR, the risk table included; a missing one is restored, as `/pr`'s **Editing the body** says, and then the gate is read again from its first item;
+   - no `/no-mistakes` verdict block on the PR reads FAIL at this head: one that does is a step 5 finding;
    - for a wide merge call, the wide evidence holds ([WIDE.md](WIDE.md), **Evidence**);
    - no person's review requests changes;
    - the PR has no conflicts, and the commits the base gained since the branch last took it in touch none of this PR's files.
