@@ -2,9 +2,10 @@
 """Write a PR's facts block from its sources, between <!-- pr-facts:start --> and <!-- pr-facts:end -->.
 
     facts.py <pr> [--dry-run | --record-only]
+    facts.py <pr> --checks <head sha>
 
-Run it in the PR's checkout. The block holds the head's check runs and commit statuses with their
-results, the PRs a base merge brought in since the branch point, each section the repo declares in
+Run it in the PR's checkout. The block holds the head's check runs, workflow runs and commit statuses
+with their results, the PRs a base merge brought in since the branch point, each section the repo declares in
 docs/agents/pr-loop.md, and, between <!-- pr-facts:record:start/end -->, the review passes recorded
 on the head (log.sh --check) and the time it was written. Sections are read from the declaration on the
 default branch GitHub names, fetched fresh, never the PR's, because their commands run on this machine with
@@ -27,6 +28,13 @@ no conditional write, so an edit landing in the moment between that read and the
 without a warning. --dry-run prints the block and writes nothing.
 --record-only rewrites only the review record, keeping every fact as it stands, so a pass that read
 the facts stays clean; a full write ends with one, so its record describes the description it left.
+
+--checks reads the check runs (the newest attempt per check suite and name), workflow runs and commit
+statuses on <head>, which must be the PR's live head as a full 40-character SHA, and prints one
+`<kind>\t<name>\t<result>` line each, then a last `verdict: green|red|pending`. It exits 0 for green
+(every result success, neutral or skipped; a commit status only success), 3 for red (any other finished
+result, including cancelled), 4 for pending (nothing red, something unfinished or waiting for approval),
+and 1 for an error, including any failed read. It fetches, runs and writes nothing else.
 """
 
 import datetime
@@ -89,27 +97,76 @@ def cell(text):
     return str(text).replace("|", "\\|").replace("\n", " ")
 
 
-def checks_section(slug, head):
+def api_items(endpoint, key):
+    """Every item under `key` across all pages of a paginated read; a failed or malformed read fails."""
+    out, decoder, items, i = run(["gh", "api", endpoint, "--paginate"]).stdout, json.JSONDecoder(), [], 0
+    pages = 0
+    while True:
+        while i < len(out) and out[i].isspace():
+            i += 1
+        if i >= len(out):
+            break
+        try:
+            page, i = decoder.raw_decode(out, i)
+        except ValueError as problem:
+            fail(f"gh api {endpoint} returned unreadable JSON: {problem}")
+        if not isinstance(page, dict) or not isinstance(page.get(key), list):
+            fail(f"gh api {endpoint} returned a page without a `{key}` list")
+        items += page[key]
+        pages += 1
+    if not pages:
+        fail(f"gh api {endpoint} returned nothing")
+    return items
+
+
+def finished_or_state(item):
+    return (item["conclusion"] or "completed") if item["status"] == "completed" else item["status"]
+
+
+def read_checks(slug, head):
+    """Every CI result on the head as (kind, name, result), sorted by name: a conclusion once finished, else its state."""
     rows = []
-    runs = run(["gh", "api", f"repos/{slug}/commits/{head}/check-runs", "--paginate",
-                "-q", '.check_runs[] | [.name, .status, (.conclusion // "")] | @tsv']).stdout
-    for line in filter(None, runs.splitlines()):
-        name, status, conclusion = (line.split("\t") + ["", ""])[:3]
-        rows.append((name, conclusion if status == "completed" else status))
-    statuses = run(["gh", "api", f"repos/{slug}/commits/{head}/status?per_page=100", "--paginate",
-                    "-q", ".statuses[] | [.context, .state] | @tsv"]).stdout
-    for line in filter(None, statuses.splitlines()):
-        name, state = (line.split("\t") + [""])[:2]
-        rows.append((name, state))
+    newest = {}
+    # filter=all, then the newest attempt per suite and name: the default filter can drop a same-named run.
+    for item in api_items(f"repos/{slug}/commits/{head}/check-runs?filter=all&per_page=100", "check_runs"):
+        key = ((item.get("check_suite") or {}).get("id"), item["name"])
+        if key not in newest or item["id"] > newest[key]["id"]:
+            newest[key] = item
+    for item in newest.values():
+        rows.append(("check", item["name"], finished_or_state(item)))
+    for item in api_items(f"repos/{slug}/actions/runs?head_sha={head}&per_page=100", "workflow_runs"):
+        rows.append(("workflow", item.get("name") or item.get("path") or "unnamed workflow", finished_or_state(item)))
+    for item in api_items(f"repos/{slug}/commits/{head}/status?per_page=100", "statuses"):
+        rows.append(("status", item["context"], item["state"]))
+    return sorted(rows, key=lambda row: (row[1], row[0], row[2]))
+
+
+IN_FLIGHT = {"queued", "in_progress", "waiting", "requested", "pending", "action_required"}
+PASSING = {"success", "neutral", "skipped"}
+
+
+def verdict(rows):
+    """green, pending or red; a status passes only with success, and any result not named here is red."""
+    red = pending = False
+    for kind, _, result in rows:
+        waiting, passing = ({"pending"}, {"success"}) if kind == "status" else (IN_FLIGHT, PASSING)
+        if result in waiting:
+            pending = True
+        elif result not in passing:
+            red = True
+    return "red" if red else "pending" if pending else "green"
+
+
+def checks_section(slug, head):
+    rows = read_checks(slug, head)
     if not rows:
         return ["**Checks:** none reported on this head."]
-    rows.sort()
     tally = {}
-    for _, result in rows:
+    for _, _, result in rows:
         tally[result] = tally.get(result, 0) + 1
     counts = ", ".join(f"{n} {result}" for result, n in sorted(tally.items(), key=lambda kv: (-kv[1], kv[0])))
-    lines = [f"**Checks:** {len(rows)} on this head: {counts}.", "", "| Check | Result |", "| --- | --- |"]
-    lines += [f"| {cell(name)} | {cell(result)} |" for name, result in rows]
+    lines = [f"**Checks:** {len(rows)} on this head: {counts}.", "", "| Check | Kind | Result |", "| --- | --- | --- |"]
+    lines += [f"| {cell(name)} | {kind} | {cell(result)} |" for kind, name, result in rows]
     return lines
 
 
@@ -279,14 +336,20 @@ def own_block(body):
     return body[start:end + len(END)] if start != -1 and end > start else None
 
 
+UNHASHED = re.compile(r"^[ \t]*<!-- (council|no-mistakes[a-z0-9-]*):start -->[ \t]*$.*?^[ \t]*<!-- \1:end -->[ \t]*$", re.M | re.S)
+
+
 def own_text(body):
-    """log.sh's hash of the body without this block, so bots' summaries and blank lines don't count."""
+    """log.sh's hash of the body without this block, so bots' summaries and blank lines don't count, plus the
+    council's tables and /no-mistakes' verdict blocks, which that hash leaves out for Spec but a bot's stale
+    copy must not drop or replace unseen."""
     start, end = body.find(START), body.find(END)
     rest = body[:start] + body[end + len(END):] if start != -1 and end > start else body
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write(rest)
     try:
-        return run([str(Path(__file__).resolve().with_name("log.sh")), "--body-hash", f.name]).stdout.strip()
+        tables = "".join(m.group(0) for m in UNHASHED.finditer(rest.replace("\r", "")))
+        return run([str(Path(__file__).resolve().with_name("log.sh")), "--body-hash", f.name]).stdout.strip() + tables
     finally:
         os.unlink(f.name)
 
@@ -341,15 +404,34 @@ def write(slug, pr, head, make_block, first=None):
     fail(f"the body kept changing or losing the facts block over {WRITE_ATTEMPTS} attempts; a bot is rewriting it, so rerun once it settles")
 
 
+def repo_slug(view):
+    return "/".join(view["url"].split("/")[3:5])
+
+
+def checks_mode(pr, head):
+    view = pr_view(pr, "headRefOid,url")
+    if not re.fullmatch(r"[0-9a-f]{40}", head) or head != view["headRefOid"]:
+        fail(f"{head} is not the PR's live head {view['headRefOid']}: pass the full 40-character SHA of the current head")
+    slug = repo_slug(view)
+    rows = read_checks(slug, head)
+    for row in rows:
+        print("\t".join(re.sub(r"[\t\r\n]", " ", part) for part in row))
+    result = verdict(rows)
+    print(f"verdict: {result}")
+    sys.exit({"green": 0, "red": 3, "pending": 4}[result])
+
+
 def main(argv):
+    if len(argv) == 3 and argv[0].isdigit() and argv[1] == "--checks":
+        return checks_mode(int(argv[0]), argv[2])
     flags = {"--dry-run", "--record-only"}
     args = [a for a in argv if a not in flags]
     if len(args) != 1 or not args[0].isdigit() or len(flags & set(argv)) > 1:
-        fail("usage: facts.py <pr number> [--dry-run | --record-only]")
+        fail("usage: facts.py <pr number> [--dry-run | --record-only | --checks <head sha>]")
     pr = int(args[0])
     view = pr_view(pr, "headRefOid,baseRefName,url")
     head, base = view["headRefOid"], view["baseRefName"]
-    slug = "/".join(view["url"].split("/")[3:5])
+    slug = repo_slug(view)
     top = git("rev-parse", "--show-toplevel")
     fetch_tracking(base)
     if run(["git", "cat-file", "-e", f"{head}^{{commit}}"], check=False).returncode != 0:

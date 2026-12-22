@@ -15,8 +15,8 @@ cat > "$HOME/bin/gh" <<'PY'
 #!/usr/bin/env python3
 import json, os, sys
 fake, a = os.environ["FAKE"], sys.argv[1:]
-read = lambda name: open(os.path.join(fake, name)).read()
-write = lambda name, text, mode="w": open(os.path.join(fake, name), mode).write(text)
+read = lambda name: open(os.path.join(fake, name), newline="").read()
+write = lambda name, text, mode="w": open(os.path.join(fake, name), mode, newline="").write(text)
 
 
 def countdown(name):
@@ -26,6 +26,23 @@ def countdown(name):
     n = int(read(name)) - 1
     write(name, str(n))
     return n == 0
+
+
+def check_run(name, status, conclusion, suite_id, run_id, row):
+    return {"name": name, "status": status, "conclusion": conclusion or None,
+            "check_suite": {"id": int(suite_id or row)}, "id": int(run_id or row)}
+
+
+def serve(name, default, key, shape, extra=None):
+    """One page per row, as a paginated read returns them; without --paginate only the first page."""
+    if os.path.exists(os.path.join(fake, "gh_fail")) and name in read("gh_fail").split():
+        sys.exit(f"stand-in gh: the {name} read failed")
+    text = read(name) if os.path.exists(os.path.join(fake, name)) else default
+    rows = [(line.split("\t") + [""] * 4)[:5] + [str(n)] for n, line in enumerate(l for l in text.splitlines() if l)]
+    items = [shape(r) for r in rows]
+    pages = [items[i:i + 1] for i in range(len(items))] or [[]]
+    for page in pages if "--paginate" in a else pages[:1]:
+        print(json.dumps({key: page, **(extra or {})}))
 
 
 if a[:2] == ["pr", "view"]:
@@ -58,12 +75,17 @@ elif a[0] == "api" and "PATCH" in a:
     print("{}")
 elif a[:2] == ["api", "repos/o/r"]:
     print(read("default").strip() if os.path.exists(os.path.join(fake, "default")) else "main")
-elif a[0] == "api" and a[1].endswith("/check-runs"):
+elif a[0] == "api" and "/check-runs?filter=all&per_page=100" in a[1]:
     extra = os.path.join(fake, "extra_check")
-    print("build\tcompleted\tsuccess\ne2e | webkit\tin_progress\t\nlint\tcompleted\tsuccess"
-          + ("\n" + read("extra_check").strip() if os.path.exists(extra) else ""))
-elif a[0] == "api" and "/status" in a[1]:
-    print("CodeRabbit\tsuccess" + ("\nrailway deploy\tfailure" if "--paginate" in a else ""))
+    serve("checks", "build\tcompleted\tsuccess\ne2e | webkit\tin_progress\t\nlint\tcompleted\tsuccess"
+          + ("\n" + read("extra_check").strip() if os.path.exists(extra) else ""),
+          "check_runs", lambda r: check_run(*r))
+elif a[0] == "api" and "/actions/runs?head_sha=" in a[1] and a[1].endswith("&per_page=100"):
+    serve("workflows", "CI\tcompleted\tsuccess",
+          "workflow_runs", lambda r: {"name": r[0], "status": r[1], "conclusion": r[2] or None})
+elif a[0] == "api" and "/status?per_page=100" in a[1]:
+    serve("statuses", "CodeRabbit\tsuccess\nrailway deploy\tfailure",
+          "statuses", lambda r: {"context": r[0], "state": r[1]}, {"state": "pending"})
 else:
     sys.exit(f"stand-in gh got: {a}")
 PY
@@ -102,8 +124,9 @@ block=$(python3 "$D/facts.py" 7 --dry-run)
 has() { printf '%s\n' "$block" | grep -cF -- "$1" || true; }
 count() { printf '%s\n' "$1" | grep -c -- "$2" || true; }
 check "names the head" "$(has "**Facts on \`${head:0:8}\`**")" "1"
-check "counts every check and every page of statuses by result" "$(has "**Checks:** 5 on this head: 3 success, 1 failure, 1 in_progress.")" "1"
-check "a pipe in a check name stays in its cell" "$(has '| e2e \| webkit | in_progress |')" "1"
+check "counts every check, workflow run and page of statuses by result" "$(has "**Checks:** 6 on this head: 4 success, 1 failure, 1 in_progress.")" "1"
+check "the table names each row's kind" "$(has '| CI | workflow | success |') $(has '| CodeRabbit | status | success |') $(has '| lint | check | success |')" "1 1 1"
+check "a pipe in a check name stays in its cell" "$(has '| e2e \| webkit | check | in_progress |')" "1"
 check "carries the review check" "$(has "Every required pass is clean on ${head:0:8} and its PR body.")" "1"
 check "lists the PRs a base merge brought in" "$(printf '%s\n' "$block" | grep -E '^- #' | tr '\n' '|')" "- #2 tighten the budget|- #3 Name the cards by their owner|"
 check "counts commits naming no PR" "$(has '- 1 commit naming no PR')" "1"
@@ -175,6 +198,61 @@ linked=$(python3 "$D/facts.py" 7 --dry-run)
 check "a file that links outside the checkout is refused" "$(count "$linked" 'secret-outside') $(count "$linked" '_`perf.md` is outside the checkout._')" "0 1"
 rm perf.md && echo "| bytes | 198,603 |" > perf.md
 
+verdict_of() {
+  local out code=0 last
+  out=$(python3 "$D/facts.py" 7 --checks "${1:-$head}" 2>/dev/null) || code=$?
+  last=$(printf '%s\n' "$out" | tail -1)
+  echo "$code${last:+ $last}"
+}
+body_before=$(cat "$FAKE/body")
+printf 'build\tcompleted\tsuccess\nlint\tcompleted\tneutral\n' > "$FAKE/checks"
+printf 'CI\tcompleted\tsuccess\nDocs\tcompleted\tskipped\n' > "$FAKE/workflows"
+printf 'CodeRabbit\tsuccess\n' > "$FAKE/statuses"
+check "--checks: every check, workflow run and status green exits 0" "$(verdict_of)" "0 verdict: green"
+check "--checks lists each row with its kind" "$(python3 "$D/facts.py" 7 --checks "$head" | tr '\n' '|')" "workflow	CI	success|status	CodeRabbit	success|workflow	Docs	skipped|check	build	success|check	lint	neutral|verdict: green|"
+check "--checks writes nothing to the description" "$([ "$(cat "$FAKE/body")" = "$body_before" ] && echo unchanged || echo changed)" "unchanged"
+printf 'build\tcompleted\tfailure\nbuild\tcompleted\tskipped\n' > "$FAKE/checks"
+check "--checks: a same-named check red in one suite is red though another suite skipped it" "$(verdict_of) $(python3 "$D/facts.py" 7 --checks "$head" | grep -c '^check	build	')" "3 verdict: red 2"
+printf 'build\tcompleted\tfailure\t1\t1\nbuild\tcompleted\tsuccess\t1\t2\nlint\tcompleted\tsuccess\t2\t3\n' > "$FAKE/checks"
+check "--checks: a re-run's newest attempt in a suite replaces its earlier one" "$(verdict_of) $(python3 "$D/facts.py" 7 --checks "$head" | grep -c '^check	build	')" "0 verdict: green 1"
+printf 'build\tcompleted\tsuccess\t1\t2\nbuild\tcompleted\tfailure\t1\t1\n' > "$FAKE/checks"
+check "--checks: the newest attempt wins whatever order the API lists them" "$(verdict_of)" "0 verdict: green"
+printf '\tcompleted\tsuccess\n' > "$FAKE/workflows"
+check "--checks: a workflow run with no name is still read" "$(python3 "$D/facts.py" 7 --checks "$head" | grep -c '^workflow	unnamed workflow	success')" "1"
+: > "$FAKE/checks"; : > "$FAKE/statuses"; printf 'CI\tcompleted\tfailure\n' > "$FAKE/workflows"
+check "--checks: a failed workflow run with no check runs is red" "$(verdict_of)" "3 verdict: red"
+printf 'build\tcompleted\tsuccess\n' > "$FAKE/checks"; printf 'CI\tcompleted\tsuccess\n' > "$FAKE/workflows"
+check "--checks: a repo with no statuses (combined state pending) and green checks is green" "$(verdict_of)" "0 verdict: green"
+printf 'build\tcompleted\tsuccess\nslow\tin_progress\t\n' > "$FAKE/checks"
+check "--checks: a check still running with nothing red is pending" "$(verdict_of)" "4 verdict: pending"
+printf 'CI\tqueued\t\n' > "$FAKE/workflows"; printf 'build\tcompleted\tsuccess\n' > "$FAKE/checks"; printf 'deploy\tpending\n' > "$FAKE/statuses"
+check "--checks: a queued workflow run or pending status is pending" "$(verdict_of)" "4 verdict: pending"
+printf 'build\tcompleted\tfailure\nslow\tin_progress\t\n' > "$FAKE/checks"
+check "--checks: red wins over a check still running" "$(verdict_of)" "3 verdict: red"
+printf 'build\tcompleted\tsuccess\n' > "$FAKE/checks"; : > "$FAKE/statuses"; printf 'CI\tcompleted\tcancelled\n' > "$FAKE/workflows"
+check "--checks: a cancelled workflow run is red" "$(verdict_of)" "3 verdict: red"
+: > "$FAKE/checks"; : > "$FAKE/workflows"
+check "--checks: nothing reported is green" "$(verdict_of)" "0 verdict: green"
+check "--checks: a head that is not the PR's head fails" "$(verdict_of "$(printf 'f%.0s' {1..40})")" "1"
+check "--checks: a short head fails" "$(verdict_of "${head:0:8}")" "1"
+check "--checks: a missing head is a usage error" "$(python3 "$D/facts.py" 7 --checks >/dev/null 2>&1; echo $?)" "1"
+printf 'build\tcompleted\tsuccess\n' > "$FAKE/checks"; printf 'CI\tcompleted\tsuccess\n' > "$FAKE/workflows"; printf 'CodeRabbit\tsuccess\n' > "$FAKE/statuses"
+for source in checks workflows statuses; do
+  echo "$source" > "$FAKE/gh_fail"
+  check "--checks: a failing $source read fails rather than reading as empty" "$(verdict_of)" "1"
+done
+rm -f "$FAKE/gh_fail"
+check "a failing read fails the facts block too" "$(echo statuses > "$FAKE/gh_fail"; python3 "$D/facts.py" 7 --dry-run >/dev/null 2>&1; echo $?; rm -f "$FAKE/gh_fail")" "1"
+check "a status passes only with success; a run waiting for approval is pending; the rest of the unlisted results are red" "$(PYTHONDONTWRITEBYTECODE=1 python3 - "$D/facts.py" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("facts", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+rows = [("status", "neutral"), ("status", "error"), ("status", "failure"), ("check", "stale"), ("check", "startup_failure"),
+        ("check", "action_required"), ("check", "timed_out"), ("workflow", "something_new"), ("check", "completed")]
+print(" ".join(m.verdict([(kind, "n", result)]) for kind, result in rows), m.verdict([]))
+PY
+)" "red red red red red pending red red red green"
+rm -f "$FAKE/checks" "$FAKE/workflows" "$FAKE/statuses"
+
 printf '## Summary\n\nDoes the thing.\n\n<!-- Macroscope'"'"'s pull request summary starts here -->\nmacroscope\n<!-- Macroscope'"'"'s pull request summary ends here -->\n' > "$FAKE/body"
 python3 "$D/facts.py" 7 >/dev/null
 body=$(cat "$FAKE/body")
@@ -220,7 +298,7 @@ check "a body that keeps losing the block fails" "$(python3 "$D/facts.py" 7 >/de
 printf '## Summary\n\nDoes the thing.\n\n<!-- pr-facts:start -->\nan older block\n<!-- pr-facts:record:start -->\nEvery required pass is clean\n<!-- pr-facts:record:end -->\n<!-- pr-facts:end -->\n' > "$FAKE/stale"
 rm -f "$FAKE/clobbers"; echo 4 > "$FAKE/swap_on_read"
 python3 "$D/facts.py" 7 >/dev/null
-check "a bot's older copy between the two writes loses to the fresh facts" "$(grep -c 'an older block' "$FAKE/body") $(grep -c '^\*\*Checks:\*\* 5 on this head' "$FAKE/body") $([ "$(cat "$FAKE/swap_on_read")" -le 0 ] && echo served)" "0 1 served"
+check "a bot's older copy between the two writes loses to the fresh facts" "$(grep -c 'an older block' "$FAKE/body") $(grep -c '^\*\*Checks:\*\* 6 on this head' "$FAKE/body") $([ "$(cat "$FAKE/swap_on_read")" -le 0 ] && echo served)" "0 1 served"
 rm -f "$FAKE/swap_on_read"
 echo 4 > "$FAKE/move_head_on_read"
 check "a push between the two writes stops facts.py before it records the old head" "$(python3 "$D/facts.py" 7 2>&1 >/dev/null | grep -c "head moved to ffffffff") $(cat "$FAKE/move_head_on_read")" "1 0"
@@ -236,6 +314,18 @@ rm -f "$FAKE/edit_after_read"; sed -i.bak "/A person's edit/d" "$FAKE/body" && r
 printf '## Summary\n\nDoes an older thing.\n' > "$FAKE/stale"
 echo 1 > "$FAKE/clobbers"
 check "a stale copy of the author's text is refused, not written back" "$(python3 "$D/facts.py" 7 2>&1 >/dev/null | grep -c "own text changed")" "1"
+rm "$FAKE/clobbers"
+printf '## Summary\n\nDoes the thing.\n\n<!-- council:start -->\n| Voice | Tier |\n<!-- council:end -->\n' > "$FAKE/body"
+printf '## Summary\n\nDoes the thing.\n' > "$FAKE/stale"
+echo 1 > "$FAKE/clobbers"
+check "a stale copy that drops a council table is refused, not written back" "$(python3 "$D/facts.py" 7 2>&1 >/dev/null | grep -c "own text changed")" "1"
+printf '## Summary\r\n\r\nDoes the thing.\r\n\r\n<!-- council:start -->\r\n| Voice | Tier |\r\n<!-- council:end -->\r\n' > "$FAKE/body"
+echo 1 > "$FAKE/clobbers"
+check "and so is one whose description has Windows line endings" "$(python3 "$D/facts.py" 7 2>&1 >/dev/null | grep -c "own text changed")" "1"
+printf '## Summary\n\nDoes the thing.\n\n<!-- no-mistakes-frontend:start -->\nPASS at abc1234\n<!-- no-mistakes-frontend:end -->\n' > "$FAKE/body"
+sed 's/PASS at abc1234/FAIL at deadbee/' "$FAKE/body" > "$FAKE/stale"
+echo 1 > "$FAKE/clobbers"
+check "a stale copy that swaps a /no-mistakes verdict is refused, not written back" "$(python3 "$D/facts.py" 7 2>&1 >/dev/null | grep -c "own text changed")" "1"
 rm "$FAKE/clobbers"
 printf '## Summary\n\nNo block yet.\n' > "$FAKE/body"
 check "a record-only refresh needs a block to refresh" "$(python3 "$D/facts.py" 7 --record-only 2>&1 >/dev/null | grep -c '^facts.py: .*run facts.py <pr> first')" "1"

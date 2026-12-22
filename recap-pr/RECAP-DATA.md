@@ -32,7 +32,7 @@ So a divergence or owner call goes in those places only while it's open, and eve
 | `surface` | where people meet it: a page, an API, a prompt, the pipeline; `Developers and agents` for every `dev:` row (LEDGER.md), whatever it touches. The page lists `behavior_changes` items with that surface under their own heading, "What developers and agents will see" |
 | `text` | the decision in plain words, for a reader who hasn't seen the code. Only `**bold**` and `` `code` `` are formatted |
 | `why` | the reason, or `null` |
-| `who` | the log's `source` values behind it: `you`, `me`, `codex`, `claude`, `fable`, `review`, `bot:<name>` |
+| `who` | the log's `source` values behind it ([LEDGER.md](LEDGER.md), `source`) |
 | `asked` | `yes` or `no` |
 | `result` | `accepted`, `rejected`, `reverted`, `superseded`, `retracted` or `open` |
 | `rows` | the log's row numbers behind it, counting data rows from 1 |

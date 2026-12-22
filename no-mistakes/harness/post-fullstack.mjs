@@ -12,10 +12,11 @@
 //
 // results.json:
 // {
-//   "overall": "PASS|FAIL|BLOCKED",
+//   "status": "BLOCKED", "reason": "<code>",   // only for a run that ends BLOCKED; PASS/FAIL come from the layers and cases
+//   "intent": "<who supplied the checklist>",
 //   "preview": { "namespace": "...", "apiHost": "...", "dbBranch": "<preview branch>", "feUrl": "<preview frontend URL>" },
-//   "frontend": { "name": "<frontend app>", "repo": "owner/name", "pr": N, "status": "PASS|FAIL|BLOCKED", "detailUrl": "..." },
-//   "backend":  { "name": "<backend app>", "repo": "owner/name", "pr": M, "status": "PASS|FAIL|BLOCKED", "detailUrl": "..." },
+//   "frontend": { "name": "<frontend app>", "repo": "owner/name", "pr": N, "revision": "<commit tested>", "status": "PASS|FAIL|BLOCKED", "detailUrl": "..." },
+//   "backend":  { "name": "<backend app>", "repo": "owner/name", "pr": M, "revision": "<commit tested>", "status": "PASS|FAIL|BLOCKED", "detailUrl": "..." },
 //   "roundtrip": [ { "name": "...", "pass": true } ]
 // }
 //
@@ -30,7 +31,8 @@ import { homedir } from 'node:os';
 
 const MARK_START = '<!-- no-mistakes:start -->';
 const MARK_END = '<!-- no-mistakes:end -->';
-const MARK_REGION = /<!-- no-mistakes:start -->[\s\S]*?<!-- no-mistakes:end -->/;
+// Markers on lines of their own, so a marker quoted in the description's prose is never taken for one.
+const MARK_REGION = /^[ \t]*<!-- no-mistakes:start -->[ \t]*\r?$[\s\S]*?^[ \t]*<!-- no-mistakes:end -->[ \t]*\r?$/m;
 
 function die(m) { console.error(`[post-fullstack] ${m}`); process.exit(1); }
 function arg(name) { const i = process.argv.indexOf(`--${name}`); return i !== -1 ? process.argv[i + 1] : undefined; }
@@ -73,7 +75,15 @@ const be = r.backend || {};
 const pv = r.preview || {};
 const rt = Array.isArray(r.roundtrip) ? r.roundtrip : [];
 const rtPass = rt.filter((c) => c.pass).length;
-const overall = r.overall || ((fe.status === 'PASS' && be.status === 'PASS' && rtPass === rt.length) ? 'PASS' : 'FAIL');
+if (r.overall != null) die('results take no "overall": PASS/FAIL come from the layers and round-trip cases; a run that ends BLOCKED sets "status": "BLOCKED" and its "reason"');
+if (r.status != null && r.status !== 'BLOCKED') die('results.status only takes "BLOCKED"; PASS/FAIL come from the layers and round-trip cases');
+if (r.status === 'BLOCKED' && !String(r.reason ?? '').trim()) die('a BLOCKED run needs results.reason, its §8 reason code');
+if (rt.some((c) => typeof c.pass !== 'boolean')) die('results.roundtrip needs a boolean "pass" on each case');
+const failed = fe.status === 'FAIL' || be.status === 'FAIL' || rtPass < rt.length;
+const overall = failed ? 'FAIL' : (r.status === 'BLOCKED' || fe.status !== 'PASS' || be.status !== 'PASS') ? 'BLOCKED' : 'PASS';
+const startsWithCommitSha = (v) => /^[0-9a-f]{7,40}\b/i.test(String(v ?? ''));
+if (overall === 'PASS' && !(startsWithCommitSha(fe.revision) && startsWithCommitSha(be.revision))) die('a PASS needs results.frontend.revision and results.backend.revision to start with the commit each tested');
+const overallNote = overall === 'BLOCKED' && r.status === 'BLOCKED' ? `reason=${r.reason}` : '';
 const rtBadge = rt.length === 0 ? '—' : (rtPass === rt.length ? '✅' : '❌');
 
 function detailCell(side) {
@@ -84,8 +94,8 @@ function detailCell(side) {
 
 function buildHeader() {
   const lines = [];
-  lines.push(MARK_START);
-  lines.push(`### no-mistakes: ${badge(overall)}  (FE ${mark(fe.status)} · BE ${mark(be.status)} · round-trip ${rtBadge})`);
+  lines.push(`### no-mistakes: ${badge(overall)}${overallNote ? ` ${esc(overallNote)}` : ''}  (FE ${mark(fe.status)} · BE ${mark(be.status)} · round-trip ${rtBadge})`);
+  lines.push(`**Verified at:** FE \`${fe.revision ?? '?'}\` · BE \`${be.revision ?? '?'}\`  ·  **Intent:** ${r.intent ?? 'unknown'}`);
   lines.push(`**Preview:** \`${pv.namespace ?? '?'}\`  ·  **API:** \`${pv.apiHost ?? '?'}\`  ·  **DB:** \`${pv.dbBranch ?? '?'}\``);
   if (pv.feUrl) lines.push(`**Open the preview UI →** ${pv.feUrl}  _(preview target; point-in-time)_`);
   lines.push('');
@@ -99,13 +109,12 @@ function buildHeader() {
     for (const c of rt) lines.push(`- ${c.pass ? '✅' : '❌'} ${esc(c.name)}`);
     lines.push('');
   }
-  lines.push(MARK_END);
-  return lines.join('\n');
+  return `${MARK_START}\n${lines.join('\n').replace(/<!--/g, '&lt;!--')}\n${MARK_END}`;
 }
 
 function spliceBody(body, block) {
   const b = body || '';
-  if (MARK_REGION.test(b)) return b.replace(MARK_REGION, block);
+  if (MARK_REGION.test(b)) return b.replace(MARK_REGION, () => block);
   return b ? `${block}\n\n${b}` : block;
 }
 

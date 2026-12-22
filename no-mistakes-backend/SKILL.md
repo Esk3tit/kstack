@@ -266,7 +266,7 @@ Collect the run's evidence into `~/.no-mistakes-backend/$RUN/` and build `result
 
 ```json
 {
-  "revision": "<sha + dirty state>",
+  "revision": "<the tested commit SHA alone; after it, a note only for uncommitted changes>",
   "dbTarget": "<adapter + platform + concrete target: sql branch name/id | convex deployment | firestore project/emulator> + localhost|preview",
   "intentSource": "<who supplied the checklist>",
   "cases": [
@@ -279,6 +279,8 @@ Collect the run's evidence into `~/.no-mistakes-backend/$RUN/` and build `result
 ```
 
 `request`/`response`/`dbCheck` are **already-redacted** strings (no `Authorization`, no secrets).
+A run that ends BLOCKED (§6, §10) adds `"status": "BLOCKED"` and lists only the cases it observed; a
+failed case still makes the posted verdict FAIL.
 
 Post in two steps. First print the post command from the project checkout (if §0's loader took
 `--config`, `--project` or `--cwd`, pass the same flag here, so it picks the same config):
@@ -301,7 +303,7 @@ one shape from both skills):
 1. **Compact body block** spliced at the **top of the PR description** via
    `<!-- no-mistakes-backend:start -->`/`<!-- no-mistakes-backend:end -->` markers (existing marked
    region replaced in place, else prepended; the author's body is preserved). It holds the **status**
-   header (`### no-mistakes-backend: ✅ PASS` / `❌ FAIL`), revision + DB target + intent, and the
+   header (`### no-mistakes-backend: ✅ PASS` / `❌ FAIL` / `⛔ BLOCKED`), revision + DB target + intent, and the
    `| Endpoint case | ✅/❌ | DB check |` table. **No bulky content** — so the body stays commit-clean
    when GitHub pre-fills a squash-merge message from it.
 2. **Evidence comment** — one idempotent PR comment (marker `<!-- no-mistakes-backend:evidence -->` on
@@ -350,7 +352,7 @@ number (default: current branch's PR).
 - `NOMISTAKESBACKEND_STATUS=PASS` — every case that **could** be verified passed, with HTTP **and** DB
   ground-truth evidence. List any incidental coverage-gap cases (e.g. `needs-async-state`, or evidence
   dropped for confidentiality) with a count — gaps are surfaced, never hidden. If an author-**required**
-  case can't be verified → `BLOCKED reason=required-case-unverified`, not a clean PASS. **PASS states
+  case can't be verified → `BLOCKED reason=required-case-unverified`, not a clean PASS; an observed failure still makes it FAIL. **PASS states
   its scope** — the verified endpoints, auth/persona, the API revision, **and the ground-truth target it
   checked against named by adapter**: `$NM_DB_ADAPTER` + `$NM_DB_PLATFORM` + the concrete target — a SQL
   **branch** (sql), a Convex **deployment** (convex), or a Firestore **project/emulator** (firestore) —
@@ -376,5 +378,5 @@ number (default: current branch's PR).
   - `required-case-unverified` = an author-required case couldn't be verified.
 
 **Always also report PR-post outcome, separable from the verdict:** if verification ran but posting
-fails (no PR, `gh` denied, comment error), still emit the real `PASS`/`FAIL` plus `pr_post=failed` or
+fails (no PR, `gh` denied, comment error), still emit the run's verdict unchanged (`PASS`, `FAIL`, or `BLOCKED` with its reason) plus `pr_post=failed` or
 `pr_post=no-pr`, and keep evidence locally — the result is never downgraded because posting failed.

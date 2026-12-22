@@ -124,16 +124,24 @@ localhost. Post via the `$BE` poster. The router's verdict mirrors the backend r
 
 ## 4. Full-stack round-trip (the headline flow)
 
+**Revisions (gate).** Before any case, run each specialist's revision gate on the resolved preview:
+`$FE/SKILL.md` §1 item 4 on `feUrl`, and `$BE/SKILL.md` §1 item 5 (revision, then migration) on
+`apiUrl` and the preview DB branch. Either layer unconfirmed → `BLOCKED reason=revision-mismatch`
+(`migration-mismatch` for the DB branch). Each layer's `revision` in `results.json` is the commit its
+gate saw running, never the PR head copied over.
+
 **Auth.** When the backend app's auth profile is `kind: propelauth`, mint a Bearer with no browser for
 API+DB ground-truth from the backend app's `repoPath` via the configured secrets tool — e.g. (when
 `secretsTool=doppler`): `cd "$NM_CHECKOUT_BASE/<backend repo>" && doppler run -- node "$FE/harness/api-token.mjs" --json "$EMAIL"`,
 with `EMAIL` read from the frontend login profile's scope (`$FE/SKILL.md` §3).
 Frontend browser auth per the detected `auth` profile: a **bearer-env profile** (e.g. `moffitt`) —
 `$FE/harness/snippets.md` template **C** with the profile's `keyEnv`, point agent-browser at `feUrl`; a
-**login profile** (`propelauth` / `browser-login`) — template **A** at `feUrl`. **PropelAuth caveat:** a `propelauth` frontend may
-reject the preview ClusterIP origin; if the browser login fails, **fall back to API+DB-only** (the bearer
-needs no browser, so the DB round-trip still works) and mark the **UI portion** `reason=preview-auth`
-(a coverage gap, not a silent pass). **Never** echo/screenshot/persist a token, key, or secret value;
+**login profile** (`propelauth` / `browser-login`) — template **A** at `feUrl`. **Failed sign-in:** a preview may
+reject the browser login under either login profile (a `propelauth` frontend may reject the preview
+ClusterIP origin); in a full-stack run this replaces the frontend's own `login-failed` stop: **carry on API+DB-only** (the bearer
+needs no browser, so the backend cases still run), record the frontend layer `BLOCKED`, and end the run
+`BLOCKED reason=preview-auth` unless a backend case fails, which makes it FAIL: a coverage gap is never a
+pass, and the backend's own block still posts. **Never** echo/screenshot/persist a token, key, or secret value;
 never replay the browser's cookies/refresh-token against the backend.
 
 **Derive cases** from both repos' diffs (explicit user checklist > PR bodies > inferred). Tag each:
@@ -180,24 +188,25 @@ Every post here goes the specialists' way (`$FE/SKILL.md` §8): print the comman
   `results.json`:
   ```json
   {
-    "overall": "PASS|FAIL|BLOCKED",
+    "status": "BLOCKED", "reason": "<§8 reason code; both only when the run ends BLOCKED>",
+    "intent": "<who supplied the checklist>",
     "preview": {"namespace": "...", "apiHost": "...", "dbBranch": "<preview branch>", "feUrl": "<preview frontend URL>"},
-    "frontend": {"name": "<frontend app>", "repo": "<owner>/<frontend>", "pr": 522, "status": "PASS", "detailUrl": "..."},
-    "backend":  {"name": "<backend app>", "repo": "<owner>/<backend>", "pr": 1980, "status": "PASS", "detailUrl": "..."},
+    "frontend": {"name": "<frontend app>", "repo": "<owner>/<frontend>", "pr": 522, "revision": "<running commit its §4 revision gate saw>", "status": "PASS", "detailUrl": "..."},
+    "backend":  {"name": "<backend app>", "repo": "<owner>/<backend>", "pr": 1980, "revision": "<running commit its §4 revision gate saw>", "status": "PASS", "detailUrl": "..."},
     "roundtrip": [{"name": "create record via UI persists to DB", "pass": true}]
   }
   ```
+  Record each layer's status and each round-trip case you observed: `pass` true when it worked, false for
+  a confirmed product failure; a case that could not run or finish stays out and is named in the coverage
+  report. Add the top-level `status` and `reason` only for a run that ends BLOCKED. The poster derives the
+  verdict; emit it, with any reason, as the run's `NOMISTAKES_STATUS` line (§8).
   It splices an idempotent header (`<!-- no-mistakes:start/end -->`) into **both** PR bodies — overall
-  status + `(FE · BE · round-trip)`, the preview namespace / API host / DB branch, a clickable
+  status + `(FE · BE · round-trip)`, each layer's tested commit and the intent, the preview namespace / API host / DB branch, a clickable
   **Open the preview UI →** link (`preview.feUrl`, so a reviewer can open the running app without
   re-running), a per-layer table,
   and the round-trip case list — so a reviewer on either PR sees the whole-stack verdict. Author body
   preserved; updated in place on re-run. `gh` failure on a target → still writes `summary.md`, prints
   `pr_post=<repo>#<pr>:failed`. No PR → `pr_post=no-pr`. The verdict is never lost.
-
-**Overall = PASS** only if every verifiable case passed (fullstack: FE + BE + every round-trip case);
-**FAIL** if any failed (a non-persisting UI write is a first-class FAIL); **BLOCKED** if the run couldn't
-be trusted.
 
 ## 6. Confidentiality & data handling
 
@@ -229,14 +238,15 @@ be trusted.
 - `NOMISTAKES_STATUS=PASS` — every verifiable case passed (for the **routed scope**); fullstack PASS
   proves round-trip cases at the **DB layer**. **PASS states the route + scope:** which flow ran, the
   app(s)/persona, the target (localhost or preview namespace + API host + DB branch), and what is NOT
-  covered (the other stack if single-stack, the other frontend, role matrix, full async chains; and —
-  if it occurred — the `propelauth` `preview-auth` UI gap).
+  covered (the other stack if single-stack, the other frontend, role matrix, full async chains). A case the caller names as required that stays
+  unverified makes the run `BLOCKED reason=required-case-unverified`, unless a more specific reason says
+  why or a failure makes it FAIL.
 - `NOMISTAKES_STATUS=FAIL` — one+ behaviors broken. In a fullstack run this **includes a UI action whose
   write did not persist correctly to the preview DB** (the round-trip mismatch is a first-class FAIL). Each
   FAIL lists suspected cause + evidence.
-- `NOMISTAKES_STATUS=BLOCKED reason=<needs-config|unclear-scope|needs-setup|missing-sibling-skill|porter-auth|frontend-undetected|preview-unreachable|neon-branch-unresolved|out-of-scope-target|unclear-intent|preview-auth|app-not-up|no-creds|indeterminate>`
+- `NOMISTAKES_STATUS=BLOCKED reason=<needs-config|unclear-scope|needs-setup|missing-sibling-skill|porter-auth|frontend-undetected|preview-unreachable|neon-branch-unresolved|out-of-scope-target|revision-mismatch|migration-mismatch|unclear-intent|preview-auth|login-failed|app-not-up|no-creds|db-unreachable|required-case-unverified|indeterminate>`
   — couldn't route, run, or trust the run; state what's needed. (`needs-config` = no/invalid
   `.no-mistakes.json` resolved; see `no-mistakes/config/README.md` + `no-mistakes/config/examples/*`.)
 
-**Always also report PR-post outcome, separable from the verdict:** posting failure still emits the real
-`PASS`/`FAIL` plus `pr_post=...`, evidence kept locally. For fullstack, surfaces each layer's status.
+**Always also report PR-post outcome, separable from the verdict:** posting failure still emits the run's
+verdict unchanged (`PASS`, `FAIL`, or `BLOCKED` with its reason) plus `pr_post=...`, evidence kept locally. For fullstack, surfaces each layer's status.

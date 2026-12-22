@@ -220,4 +220,4 @@ number (default: current branch's PR).
   BLOCKED — the interaction axes still run.)
 
 **Always also report PR-post outcome, separable from the verdict:** a posting failure still emits the
-real `PASS`/`FAIL` plus `pr_post=...`, evidence kept locally.
+run's verdict unchanged (`PASS`, `FAIL`, or `BLOCKED` with its reason) plus `pr_post=...`, evidence kept locally.

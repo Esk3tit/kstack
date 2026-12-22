@@ -1,5 +1,5 @@
-// Checks the posters' --run and --print-command modes without touching GitHub: a real post either has
-// no --pr or runs with PATH=/nonexistent, so nothing reaches gh. Run: node --test no-mistakes/harness/test-posters.mjs
+// Checks the posters without touching GitHub: a post has no --pr, runs with PATH=/nonexistent, or finds
+// a local stand-in for gh first on PATH. Run: node --test no-mistakes/harness/test-posters.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -57,7 +57,7 @@ function backendRun(home) {
 function fullstackRun(home) {
   const dir = join(home, '.no-mistakes', RUN, 'fullstack');
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'results.json'), JSON.stringify({ overall: 'PASS', frontend: { repo: REPO }, backend: { repo: 'acme/web' } }));
+  writeFileSync(join(dir, 'results.json'), JSON.stringify({ frontend: { repo: REPO, status: 'PASS', revision: 'aaa1111' }, backend: { repo: 'acme/web', status: 'PASS', revision: 'bbb2222' } }));
   return dir;
 }
 
@@ -339,7 +339,8 @@ const MALFORMED = {
   evidence: { root: '.no-mistakes', file: 'results.json', args: ['--pr', '25', '--repo', REPO],
     bad: [null, [], { cases: [null] }, { revision: 'abc1234', cases: [{ name: 'a', pass: false }], howToTest: [null] }] },
   results: { root: '.no-mistakes-backend', file: 'results.json', bad: [null, [], { cases: [null] }, { cases: 'x' }], args: ['--pr', '25', '--repo', REPO] },
-  fullstack: { root: '.no-mistakes', file: 'fullstack/results.json', bad: [null, [], { frontend: 'x' }, { roundtrip: [null] }, { roundtrip: {} }], args: [] },
+  fullstack: { root: '.no-mistakes', file: 'fullstack/results.json', bad: [null, [], { frontend: 'x' }, { roundtrip: [null] }, { roundtrip: {} }, { overall: 'PASS' }, { status: 'PASS' },
+    { status: 'BLOCKED' }, { roundtrip: [{ name: 'save', pass: 'false' }] }, { frontend: { status: 'PASS' }, backend: { status: 'PASS' } }], args: [] },
 };
 for (const [name, { root, file, bad, args }] of Object.entries(MALFORMED)) {
   test(`the ${name} poster refuses malformed results before printing`, () => {
@@ -363,6 +364,141 @@ test('an unknown marker is fine when --run-dir names the run', () => {
   const dir = frontendRun(home);
   const r = node(POSTERS.evidence, ['--marker', 'custom', '--run', RUN, '--run-dir', dir, '--results', join(dir, 'results.json'), '--repo', REPO], { home, cwd: work });
   assert.match(r.stdout, /pr_post=no-pr/);
+});
+
+function ghServing(home, body) {
+  const bin = join(home, 'bin-body');
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(join(home, 'body.md'), body);
+  writeFileSync(join(home, 'view.json'), JSON.stringify({ body, headRefOid: 'abc1234' }));
+  writeFileSync(join(bin, 'gh'), `#!/bin/sh
+case "$*" in
+  *"--json body,headRefOid"*) cat '${join(home, 'view.json')}' ;;
+  *"--json body"*) cat '${join(home, 'body.md')}' ;;
+  *"--json comments"*) echo '{"comments":[]}' ;;
+  "pr comment"*) echo 'https://github.com/${REPO}/pull/25#issuecomment-1' ;;
+esac
+exit 0
+`, { mode: 0o755 });
+  return { PATH: `${bin}:${process.env.PATH}` };
+}
+
+const singleLayerContract = (root) => ({
+  results: join(root, RUN, 'results.json'), body: join(root, RUN, 'pr-body.md'), args: ['--pr', '25', '--run', RUN, '--repo', REPO],
+  write: (cases, blocked) => ({ revision: 'abc1234', cases, ...(blocked && { status: 'BLOCKED', gaps: ['indeterminate'] }) }),
+});
+const CONTRACT = {
+  evidence: { marker: 'no-mistakes-frontend', ...singleLayerContract('.no-mistakes') },
+  results: { marker: 'no-mistakes-backend', ...singleLayerContract('.no-mistakes-backend') },
+  fullstack: { marker: 'no-mistakes', results: join('.no-mistakes', RUN, 'fullstack', 'results.json'),
+    body: join('.no-mistakes', RUN, 'fullstack', 'pr-body-25.md'), args: ['--run', RUN],
+    write: (cases, blocked) => ({ frontend: { repo: REPO, pr: 25, status: 'PASS', revision: 'abc1234' }, backend: { status: 'PASS', revision: 'def5678' },
+      roundtrip: cases, ...(blocked && { status: 'BLOCKED', reason: 'indeterminate' }) }) },
+};
+const VERDICTS = [
+  [[true, true, true], false, 'PASS'],
+  [[true, false, true], false, 'FAIL'],
+  [[true, true, true], true, 'BLOCKED'],
+  [[true, false, true], true, 'FAIL'],
+  [[], true, 'BLOCKED'],
+];
+const REFUSED = {
+  'a declared verdict': (c) => ({ ...c.write([{ name: 'a', pass: true }]), status: 'PASS' }),
+  'a lower-case status': (c) => ({ ...c.write([{ name: 'a', pass: true }]), status: 'blocked' }),
+  'a case with no pass': (c) => c.write([{ name: 'a' }]),
+  'a case whose pass is text': (c) => c.write([{ name: 'a', pass: 'false' }]),
+  'a PASS with no tested commit': (c) => ({ ...c.write([{ name: 'a', pass: true }]), revision: undefined, backend: { status: 'PASS' } }),
+};
+
+for (const [name, c] of Object.entries(CONTRACT)) {
+  const post = (results, body = '') => {
+    const { home } = sandbox();
+    const project = join(home, 'project');
+    config(project);
+    mkdirSync(dirname(join(home, c.results)), { recursive: true });
+    writeFileSync(join(home, c.results), JSON.stringify(results));
+    const r = node(POSTERS[name], c.args, { home, cwd: project, env: ghServing(home, body) });
+    return { r, sent: () => readFileSync(join(home, c.body), 'utf8') };
+  };
+
+  test(`the ${name} poster posts FAIL for a failed case, else BLOCKED for a blocked run, else PASS`, () => {
+    for (const [passes, blocked, verdict] of VERDICTS) {
+      const { r, sent } = post(c.write(passes.map((pass, i) => ({ name: `case ${i}`, pass })), blocked));
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(sent(), new RegExp(`^### ${c.marker}: \\S+ ${verdict}\\b`, 'm'), `${JSON.stringify(passes)} blocked=${blocked}`);
+    }
+  });
+
+  test(`the ${name} poster refuses results that state a verdict or leave one unclear`, () => {
+    for (const [what, results] of Object.entries(REFUSED)) {
+      const { r } = post(results(c));
+      assert.equal(r.status, 1, what);
+      assert.match(r.stderr, /results/, what);
+    }
+  });
+
+  test(`a second ${name} post replaces the old block, keeps every case name literal and leaves a quoted marker's prose alone`, () => {
+    const end = `<!-- ${c.marker}:end -->`;
+    const names = ['Save value ending in $&', "Save currency symbol '$'", `x ${end} y`];
+    const notes = `Notes name \`<!-- ${c.marker}:start -->\` in prose.`;
+    const old = `${notes}\n\n<!-- ${c.marker}:start -->\n### ${c.marker}: ❌ FAIL\n${end}\n\nIntro\n\n<!-- facts:start -->\nfacts\n<!-- facts:end -->`;
+    const { r, sent } = post(c.write(names.map((n) => ({ name: n, pass: true }))), old);
+    assert.equal(r.status, 0, r.stderr);
+    const body = sent();
+    assert.doesNotMatch(body, /FAIL/);
+    assert.equal(body.split(end).length, 2);
+    assert.ok(body.startsWith(`${notes}\n\n<!-- ${c.marker}:start -->`), body.slice(0, 200));
+    assert.ok(body.endsWith(`${end}\n\nIntro\n\n<!-- facts:start -->\nfacts\n<!-- facts:end -->`));
+    for (const n of names.slice(0, 2)) assert.ok(body.includes(n), n);
+    assert.ok(body.includes(`x &lt;!-- ${c.marker}:end --> y`));
+  });
+}
+
+function fullstackSummary(home, work, name, results) {
+  const dir = join(home, `fs-${name}`);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'results.json'), JSON.stringify(results));
+  const r = node(POSTERS.fullstack, ['--results', join(dir, 'results.json')], { home, cwd: work });
+  assert.equal(r.status, 0, r.stderr);
+  return readFileSync(join(dir, 'summary.md'), 'utf8');
+}
+
+test('the fullstack header names each layer\'s tested commit and the intent', () => {
+  const { home, work } = sandbox();
+  const render = (fe, be, intent) => fullstackSummary(home, work, `${fe}-${be}-${intent.replace(/\W/g, '')}`,
+    { intent, frontend: { repo: 'acme/web', revision: fe, status: 'PASS' }, backend: { repo: REPO, revision: be, status: 'PASS' } });
+  const base = render('aaa1111', 'bbb2222', 'wide merge');
+  assert.match(base, /\*\*Verified at:\*\* FE `aaa1111` · BE `bbb2222`  ·  \*\*Intent:\*\* wide merge/);
+  assert.notEqual(render('ccc3333', 'bbb2222', 'wide merge'), base);
+  assert.notEqual(render('aaa1111', 'ddd4444', 'wide merge'), base);
+  assert.notEqual(render('aaa1111', 'bbb2222', 'PR body'), base);
+});
+
+test('a fullstack results value cannot close the header block early', () => {
+  const { home, work } = sandbox();
+  const out = fullstackSummary(home, work, 'forged-end', {
+    intent: 'x <!-- no-mistakes:end --> y', frontend: { status: 'PASS', revision: 'abc1234' }, backend: { status: 'PASS', revision: 'def5678' },
+  });
+  assert.equal(out.split('<!-- no-mistakes:end -->').length, 2);
+  assert.match(out, /x &lt;!-- no-mistakes:end --> y/);
+  assert.ok(out.trimEnd().endsWith('<!-- no-mistakes:end -->'));
+});
+
+test('the fullstack verdict comes from its layers and cases, never a declared one', () => {
+  const { home, work } = sandbox();
+  const header = (name, results) => fullstackSummary(home, work, name, results);
+  const verdict = (name, results) => header(name, results).match(/### no-mistakes: (\S+ \S+)/)[1];
+  const pass = { status: 'PASS', revision: 'abc1234' };
+  const blocked = { status: 'BLOCKED', reason: 'indeterminate' };
+  assert.equal(verdict('ok', { frontend: pass, backend: pass, roundtrip: [{ name: 'save', pass: true }] }), '✅ PASS');
+  assert.equal(verdict('no-layers', {}), '⚠️ BLOCKED');
+  assert.equal(verdict('fe-blocked', { frontend: { status: 'BLOCKED' }, backend: pass }), '⚠️ BLOCKED');
+  assert.equal(verdict('be-blocked', { frontend: pass, backend: { status: 'BLOCKED' } }), '⚠️ BLOCKED');
+  assert.equal(verdict('unknown-layer', { frontend: { status: 'GREEN' }, backend: pass }), '⚠️ BLOCKED');
+  assert.equal(verdict('failed-case', { ...blocked, frontend: pass, backend: pass, roundtrip: [{ name: 'save', pass: false }] }), '❌ FAIL');
+  assert.equal(verdict('failed-layer', { ...blocked, frontend: pass, backend: { status: 'FAIL' } }), '❌ FAIL');
+  assert.match(header('reason', { status: 'BLOCKED', reason: 'required-case-unverified', frontend: pass, backend: pass }),
+    /### no-mistakes: ⚠️ BLOCKED reason=required-case-unverified  \(FE/);
 });
 
 test('the fullstack poster reads its results from the frontend run', () => {

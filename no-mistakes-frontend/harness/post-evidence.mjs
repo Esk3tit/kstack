@@ -18,8 +18,8 @@
 //     cases:[{name, pass, observed?, evidence?:file|[file], before?:file|[file]}],
 //     findings:[{severity,screen,viewport,issue,evidence?}], howToTest?:[{action, expect}] }
 //   evidence/before = plain media basenames ([A-Za-z0-9_.-], png/jpg/gif/webp/mp4/webm/mov) in --run-dir;
-//   only these are published, and a missing one aborts before anything is posted. PASS = every case passed;
-//   status: "BLOCKED" (reason in gaps) overrides it when the run could not be trusted.
+//   only these are published, and a missing one aborts before anything is posted.
+//   The verdict is FAIL when a case failed, else BLOCKED when status says so (reason in gaps), else PASS.
 //
 // Posting is all-or-nothing: on any failure the new gallery is removed and the PR left as it was.
 // Prints pr_post=spliced | failed | no-pr; on failed / no-pr the assembled markdown (local media paths)
@@ -78,7 +78,8 @@ const MARKER_START = `<!-- ${marker}:start -->`;
 const MARKER_END = `<!-- ${marker}:end -->`;
 const MARKER_GALLERY = `<!-- ${marker}:gallery -->`;
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const MARKER_REGION = new RegExp(`${escapeRe(MARKER_START)}[\\s\\S]*?${escapeRe(MARKER_END)}`);
+// Markers on lines of their own, so a marker quoted in the description's prose is never taken for one.
+const MARKER_REGION = new RegExp(`^[ \\t]*${escapeRe(MARKER_START)}[ \\t]*\\r?$[\\s\\S]*?^[ \\t]*${escapeRe(MARKER_END)}[ \\t]*\\r?$`, 'm');
 
 function gh(args, opts = {}) {
   return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts }).trim();
@@ -87,11 +88,11 @@ function gh(args, opts = {}) {
 const IMAGE = /\.(png|jpe?g|gif|webp)$/i;
 const VIDEO = /\.(mp4|webm|mov)$/i;
 const cases = Array.isArray(results.cases) ? results.cases : [];
-if (results.status && results.status !== 'BLOCKED') die('results.status only takes "BLOCKED"; PASS/FAIL come from the cases');
+if (results.status != null && results.status !== 'BLOCKED') die('results.status only takes "BLOCKED"; PASS/FAIL come from the cases');
 const blocked = results.status === 'BLOCKED';
 if ((!cases.length && !blocked) || cases.some((c) => typeof c?.pass !== 'boolean'))
   die('results.cases must be non-empty (unless BLOCKED), each with a boolean "pass"');
-const status = blocked ? 'BLOCKED' : cases.every((c) => c.pass) ? 'PASS' : 'FAIL';
+const status = cases.some((c) => !c.pass) ? 'FAIL' : blocked ? 'BLOCKED' : 'PASS';
 if (status === 'PASS' && !/^[0-9a-f]{7,40}\b/i.test(String(results.revision ?? ''))) die('a PASS needs results.revision to start with the tested commit SHA');
 const findings = Array.isArray(results.findings) ? results.findings : [];
 if (!findings.every(isObject)) die('results.findings must be a list of objects');
@@ -106,7 +107,7 @@ if (unusable.length) die(`evidence must be a plain-named image/video in --run-di
 const cell = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 function findingsLines() {
-  if (findings.length === 0) return ['_clean_'];
+  if (findings.length === 0) return ['_none reported_'];
   return findings.flatMap((f) => {
     const where = [f.screen, f.viewport].filter(Boolean).join(' / ');
     const line = `- **${f.severity ?? 'info'}**${where ? ` (${where})` : ''}: ${f.issue ?? ''}`;
@@ -177,7 +178,7 @@ function buildBodyBlock({ galleryUrl, headSha }) {
     const row = [cell(c.name), c.pass ? '✅' : '❌', ...(hasObserved ? [cell(c.observed) || '—'] : []), ev];
     lines.push(`| ${row.join(' | ')} |`);
   }
-  lines.push('', findings.length === 0 ? '**Visual:** clean' : `**Visual:** ${findings.length} finding(s) — see gallery ↓`);
+  lines.push('', findings.length === 0 ? '**Visual findings:** none reported' : `**Visual:** ${findings.length} finding(s) — see gallery ↓`);
 
   if (howTo.length) {
     lines.push('', '**How to test**');
@@ -203,12 +204,12 @@ if (printing) printCommand([...(pr ? ['--pr', pr] : []), '--run', run, ...(repo 
   ...(marker === 'no-mistakes-frontend' ? [] : ['--marker', marker])]);
 
 const summaryFile = join(runDir, 'summary.md');
-function persistAndExit(status, ctx = {}) {
+function persistAndExit(prPost, ctx = {}) {
   const parts = [buildBodyBlock(ctx)];
   if (galleryBody) parts.push(galleryBody);
   try { writeFileSync(summaryFile, parts.join('\n\n')); }
   catch (e) { console.error(`[post-evidence] could not write ${summaryFile}: ${e.message}`); }
-  console.log(`pr_post=${status}`);
+  console.log(`pr_post=${prPost}`);
   console.log(`summary_file=${summaryFile}`);
   process.exit(1);
 }

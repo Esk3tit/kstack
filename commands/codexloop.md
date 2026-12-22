@@ -102,14 +102,14 @@ Take the next round's scope from the first rule that applies:
 
 ### Design pause
 
-Five fixing rounds clustered in one area say the design is edge-case-prone, and the next move is a design that removes the cause rather than another round. Once the rules above pick a round, run this check before it starts. A **pause row** is a decision-log row whose decision starts `design pause`, with a round row's fields apart from those named here.
+Five fixing rounds clustered in one area say the design is edge-case-prone: the next move is a design that removes the cause, which the council chooses, and the user hears only what the council leaves to them. A repo's limit on fixes to one class of defect, when it trips, goes the same way as a cluster worth fixing, in every mode; tripped inside a round (step 2d), its change is that round's fix, committed in step 2e and logged before the pause row. A **pause row** is a decision-log row whose decision starts `design pause`, with a round row's other fields.
 
-1. Read the branch's last pause row. While its result is `open`, only a reply the user gave after it lets the run go on: log that reply as a pause row with source `you`, decision `design pause answered on <branch>: <the answer>` and result `accepted`. With no reply, exit `STATUS=PAUSED`.
+1. Read the branch's last pause row. While its result is `open`, only a reply the user gave after it lets the run go on: carry out and commit any change the reply asks for, unless a commit made after the open row already holds it, and only then log the reply as a pause row with source `you`, decision `design pause answered on <branch>: <the answer>` and result `accepted`, so **Round scope's** rules review the change. With no reply, exit `STATUS=PAUSED`.
 2. Count the branch's round rows that say `fixed`, from its last `accepted` pause row, or else from its first round row. With fewer than five, the round starts.
 3. At five or more, lay those rounds' accepted findings side by side. They cluster when most are edge cases of the same state, flow or component. The pause row's decision is `design pause after round <n> on <branch>: <the area>`.
    - **No cluster:** log the row with result `accepted`, and the round starts.
    - **A cluster that isn't worth fixing** when you triage it as one finding (`~/.agents/skills/pr-loop/TRIAGE.md`), such as cases of a feature nobody plans to turn on: log the row with result `accepted` and the step and fact that settled it, and the round starts. Its later findings are rejected the same way while that fact holds.
-   - **A cluster worth fixing:** log the row with result `open`, exit `STATUS=PAUSED`, and bring the user the cluster, its root cause and the **lever** that removes that cause, such as a simpler design without the state the cases come from, a tool that does what a recipe asks people to remember, a check that enforces a rule, or a recorded field the fixes kept inferring. Recommend the lever whatever its size; a smaller patch goes beside it only as this PR's stopgap.
+   - **A cluster worth fixing:** propose a design that removes its cause, such as a simpler design without the state the cases come from, and put it to the council's decision mode (`~/.agents/skills/council/DECISION.md`). Left to the user, log the row `open`, exit `STATUS=PAUSED` and bring them the council's question and table; otherwise commit the design or the stopgap it named, log the row `accepted` with the design or the follow-up issue, and pick the round again by the rules above.
 
 Done when the round has started or the run has exited `PAUSED`.
 
@@ -134,7 +134,7 @@ Done when the round has started or the run has exited `PAUSED`.
    git fetch origin <base> --quiet
    ```
 
-   Confirm `~/.claude/skills/recap-pr/log.sh --rounds` exits 0 (on exit 1, settle the round it names, **Round rows**) and take this round's number from its `next round`. Under `--until-converged`, pick this iteration's round scope, which may end the loop, and run the **Design pause** check (Round scope). Then log the round's dispatch row (**Round rows**); inside T3, log it once `delegate_task` returns the task id (**Inside T3 Code**).
+   Confirm `~/.claude/skills/recap-pr/log.sh --rounds` exits 0 (on exit 1, settle the round it names, **Round rows**) and take this round's number from its `next round`. First, in every mode, run the **Design pause** check's step 1 (Round scope), which may exit `PAUSED`. Then, under `--until-converged`, pick this iteration's round scope, which may end the loop, and run the check's steps 2 and 3 when it picks a round. Then log the round's dispatch row (**Round rows**); inside T3, log it once `delegate_task` returns the task id (**Inside T3 Code**).
 
    **b. Run the review call** from the Reviewer section with this focus text, plus, under `--until-converged`, the round's scope and focus lines from **Round scope**:
    ```bash
@@ -190,7 +190,7 @@ Done when the round has started or the run has exited `PAUSED`.
 3. **Exit conditions:** an exit after a round's dispatch row first logs that round's row, or its dropped row (**Round rows**).
    - `STATUS=CLEAN` — the reviewer returned zero findings, or every remaining finding was rejected or left `open` for the user. Under `--until-converged`: Round scope rule 3's convergence.
    - `STATUS=MAX_ITERATIONS` — hit cap with real findings remaining; print remaining findings for human review and DO NOT push.
-   - `STATUS=PAUSED` — under `--until-converged`, the **Design pause** check stopped the run; DO NOT push.
+   - `STATUS=PAUSED` — the **Design pause** check, or a repo's fix limit the council left to the user, stopped the run; DO NOT push.
    - `STATUS=FAIL ERROR="..."` — reviewer error (non-zero exit with no review output / auth failure / unparseable review), lint/test failure, or merge conflict; DO NOT push.
 
 4. **Post-loop push (only on `STATUS=CLEAN`):**

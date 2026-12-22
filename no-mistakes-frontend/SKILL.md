@@ -236,7 +236,7 @@ Screenshots and clips are already in `~/.no-mistakes/$RUN/`. Build `results.json
 
 ```json
 {
-  "revision": "<tested sha + dirty state>",
+  "revision": "<the tested commit SHA alone; after it, a note only for uncommitted changes>",
   "intentSource": "<who supplied the checklist>",
   "previewUrl": "<preview frontend URL>",
   "gaps": ["role matrix: only the tprm_editor persona (needs-persona)"],
@@ -251,7 +251,8 @@ Screenshots and clips are already in `~/.no-mistakes/$RUN/`. Build `results.json
 - `revision` — the block shows it and warns when the PR head has moved past it.
 - `gaps` — everything this run did NOT verify and why. Shown above the table.
 - `status` — omit it; PASS/FAIL come from the cases. Set `"BLOCKED"` (reason in `gaps`) when the run
-  ends BLOCKED after capturing evidence, so passing cases never read as a green PASS.
+  ends BLOCKED after capturing evidence, so passing cases never read as a green PASS; a failed case
+  still makes the verdict FAIL.
 - `observed` — what you saw in one line (a value, message, or state), not "passed".
 - `evidence` / `before` (and a finding's `evidence`) — media basenames in `--run-dir` (one or a list);
   omit when there is none.
@@ -359,7 +360,7 @@ number (default: current branch's PR).
   incidental coverage-gap cases (e.g. `needs-persona`, or evidence dropped for confidentiality →
   `evidence=redacted`) with a count — gaps are surfaced, never hidden. If an author-**required**
   case can't be verified → `NOMISTAKES_FRONTEND_STATUS=BLOCKED reason=required-case-unverified`, not a clean
-  PASS. Cosmetic visual findings are polish and don't flip status. **PASS states its scope** — the
+  PASS; an observed failure still makes it FAIL. Cosmetic visual findings are polish and don't flip status. **PASS states its scope** — the
   verified app, auth/persona, viewport set, the frontend revision **and the backend/API host + dev
   config** checked against, plus a one-line reminder of what is NOT covered (role matrix, SSO/MFA,
   multi-tenant, deep a11y).
@@ -382,7 +383,8 @@ number (default: current branch's PR).
   - `required-case-unverified` = an author-required case couldn't be verified.
 
 **Always also report PR-post outcome, separable from the verdict:** if verification ran but
-posting fails (no PR, `gh` denied, upload/comment error), still emit the real `PASS`/`FAIL` plus
+posting fails (no PR, `gh` denied, upload/comment error), still emit the run's verdict unchanged (`PASS`, `FAIL`, or `BLOCKED` with its
+reason) plus
 `pr_post=failed` or `pr_post=no-pr`, and keep evidence locally — the result is never downgraded
 because posting failed.
 

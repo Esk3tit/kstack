@@ -22,9 +22,10 @@
 //   the allow rule that approves it (stderr). If the post is already blocked, it reports that instead.
 //
 // results.json: {
-//   revision, dbTarget, intentSource, status?,
+//   revision, dbTarget, intentSource, status?: "BLOCKED",
 //   cases: [{ name, pass, request, response, dbCheck }]
 // }
+// The verdict is FAIL when a case failed, else BLOCKED when status says so, else PASS.
 //
 // On no-PR / no loaded config / gh failure: writes <run-dir>/summary.md, prints
 // pr_post=no-pr | pr_post=failed, exits non-zero — the verdict is never lost.
@@ -37,7 +38,8 @@ import { loadConfig, expandHome } from './load-config.mjs';
 
 const MARKER_START = '<!-- no-mistakes-backend:start -->';
 const MARKER_END = '<!-- no-mistakes-backend:end -->';
-const MARKER_REGION = /<!-- no-mistakes-backend:start -->[\s\S]*?<!-- no-mistakes-backend:end -->/;
+// Markers on lines of their own, so a marker quoted in the description's prose is never taken for one.
+const MARKER_REGION = /^[ \t]*<!-- no-mistakes-backend:start -->[ \t]*\r?$[\s\S]*?^[ \t]*<!-- no-mistakes-backend:end -->[ \t]*\r?$/m;
 const MARKER_EVIDENCE = '<!-- no-mistakes-backend:evidence -->';
 
 function die(msg) { console.error(`[post-results] ${msg}`); process.exit(1); }
@@ -80,6 +82,13 @@ catch (e) { die(`could not parse results json: ${e.message}`); }
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 if (!isObject(results) || (results.cases != null && !(Array.isArray(results.cases) && results.cases.every(isObject))))
   die('results json must be an object whose cases are a list of objects');
+const cases = Array.isArray(results.cases) ? results.cases : [];
+if (results.status != null && results.status !== 'BLOCKED') die('results.status only takes "BLOCKED"; PASS/FAIL come from the cases');
+const blocked = results.status === 'BLOCKED';
+if ((!cases.length && !blocked) || cases.some((c) => typeof c.pass !== 'boolean'))
+  die('results.cases must be non-empty (unless BLOCKED), each with a boolean "pass"');
+const status = cases.some((c) => !c.pass) ? 'FAIL' : blocked ? 'BLOCKED' : 'PASS';
+if (status === 'PASS' && !/^[0-9a-f]{7,40}\b/i.test(String(results.revision ?? ''))) die('a PASS needs results.revision to start with the tested commit SHA');
 
 // A plain-command post runs without load-config's exports, so it loads the config itself.
 const selectedConfig = arg('config') || process.env.NM_CONFIG_PATH;
@@ -91,13 +100,6 @@ if (configError) console.error(`[post-results] ${configError}; nothing is posted
 const configWords = loaded.path ? ['--config', resolve(loaded.path)] : [];
 
 // --- Build the two surfaces. ------------------------------------------------
-function overallStatus() {
-  if (results.status) return String(results.status).toUpperCase();
-  const cases = Array.isArray(results.cases) ? results.cases : [];
-  return cases.some((c) => c.pass === false) ? 'FAIL' : 'PASS';
-}
-
-const cases = Array.isArray(results.cases) ? results.cases : [];
 // Escape the backslash FIRST, then the pipe — else a literal `\|` in input leaves
 // the pipe unescaped and breaks the markdown table cell.
 const esc = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
@@ -131,10 +133,8 @@ function dbCell(c) {
 
 // COMPACT BODY BLOCK: status + endpoint-case table only.
 function buildBodyBlock(evidenceUrl) {
-  const status = overallStatus();
-  const badge = status === 'PASS' ? '✅ PASS' : status === 'FAIL' ? '❌ FAIL' : status;
+  const badge = { PASS: '✅ PASS', FAIL: '❌ FAIL', BLOCKED: '⛔ BLOCKED' }[status];
   const lines = [];
-  lines.push(MARKER_START);
   lines.push(`### no-mistakes-backend: ${badge}`);
   lines.push(`**Revision:** \`${results.revision ?? 'unknown'}\`  ·  **DB target:** \`${results.dbTarget ?? 'unknown'}\`  ·  **Intent:** ${results.intentSource ?? 'unknown'}`);
   lines.push('');
@@ -145,8 +145,7 @@ function buildBodyBlock(evidenceUrl) {
   }
   lines.push('');
   if (evidenceUrl) lines.push(`🧾 **Full request / response / SQL evidence →** ${evidenceUrl}`);
-  lines.push(MARKER_END);
-  return lines.join('\n');
+  return `${MARKER_START}\n${lines.join('\n').replace(/<!--/g, '&lt;!--')}\n${MARKER_END}`;
 }
 
 // EVIDENCE COMMENT: per-case request + response + DB read-after-write in <details>.
@@ -174,7 +173,7 @@ function buildEvidence() {
 
 function spliceIntoBody(currentBody, block) {
   const body = currentBody || '';
-  if (MARKER_REGION.test(body)) return body.replace(MARKER_REGION, block);
+  if (MARKER_REGION.test(body)) return body.replace(MARKER_REGION, () => block);
   return body ? `${block}\n\n${body}` : block;
 }
 
@@ -185,12 +184,12 @@ catch (e) { die(`results do not render: ${e.message}`); }
 
 // --- No-PR path: persist both surfaces locally. -----------------------------
 const summaryFile = join(runDir, 'summary.md');
-function persistAndExit(status, evidenceUrl = null) {
+function persistAndExit(prPost, evidenceUrl = null) {
   try { writeFileSync(summaryFile, `${buildBodyBlock(evidenceUrl)}\n\n${evidenceBody}`); }
   catch (e) { console.error(`[post-results] could not write ${summaryFile}: ${e.message}`); }
-  console.log(`pr_post=${status}`);
+  console.log(`pr_post=${prPost}`);
   console.log(`summary_file=${summaryFile}`);
-  process.exit(status === 'ok' ? 0 : 1);
+  process.exit(1);
 }
 
 if (configError) persistAndExit('failed');
