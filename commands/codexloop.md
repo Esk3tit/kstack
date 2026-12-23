@@ -1,6 +1,6 @@
 ---
 description: Loop a review from the other model family (Codex from Claude Code, Claude Opus 5.6 from Codex) and fixes on the current PR/branch until no findings remain
-argument-hint: [--max-iterations N] [--until-converged] [--model MODEL] [--base BRANCH] [--scope auto|working-tree|branch]
+argument-hint: [--max-iterations N] [--until-converged|--until-clean] [--model MODEL] [--base BRANCH] [--scope auto|working-tree|branch]
 ---
 
 # /codexloop
@@ -72,14 +72,15 @@ fi
 ## Contract
 **Inputs:**
 - `--max-iterations N` — safety cap on loop count (default: 5)
-- `--until-converged` — no iteration cap; each round reviews the whole PR or only the fixes since the last round, and the loop ends as **Round scope** (below) says. Commits stay local until the loop converges, then step 4 pushes that head once, because bots and CI run on every push and bots bill per run. `/pr-loop` runs this mode.
+- `--until-converged` — no iteration cap; each round reviews the whole PR or only the fixes since the last round, and the loop ends as **Round scope** (below) says. Commits stay local until the loop converges, then step 4 pushes that head once, because bots and CI run on every push and bots bill per run. `/pr-loop` runs this mode first and last on a branch.
+- `--until-clean` — every `--until-converged` rule below, except that the first clean round ends the loop and records no pass. It is for the fixes that land in between: each is read as it lands, and the whole PR is confirmed once, at the end.
 - `--model MODEL` — reviewer model (default: the one its Reviewer section names)
 - `--base BRANCH` — base branch to diff against (default: auto-detect `master` or `main`)
 - `--scope auto|working-tree|branch` — review target (default: `auto`: branch when it has commits beyond base, else working-tree)
 
 **Outputs:** `STATUS=<CLEAN|MAX_ITERATIONS|PAUSED|FAIL> ITERATIONS=<N> FINDINGS_REMAINING=<N> [ERROR="..."]`
 
-## Round scope (`--until-converged`; round rows in every mode)
+## Round scope (`--until-converged` and `--until-clean`; round rows in every mode)
 
 The loop ends on two clean rounds at the final head, the second over the whole PR: each fix gets a look aimed at it, and unchanged code is not re-read after every one-line fix. A round is **clean** when it commits nothing: zero findings, or every finding rejected or left `open` for the user (a flip-flop is one more rejected finding, surfaced to the user). Under `--until-converged` a clean round never exits by itself; the rules below pick the next round or declare convergence. (A `--scope working-tree` run reviews the working tree every round and converges on two clean rounds in a row.)
 
@@ -98,7 +99,7 @@ Take the next round's scope from the first rule that applies:
 
 1. The branch took in base changes since the last reviewed head (`git merge-base origin/<base> HEAD` differs from the logged one, or `git merge-base --is-ancestor <last reviewed head> HEAD` fails) → whole PR, since a fixes diff would carry the base's changes.
 2. HEAD has commits since the last reviewed head → fixes, unless the last round row says `reviewer asks whole-PR next` or `git diff <last reviewed head> HEAD` is empty (an empty commit, or a fix and its revert), which take a whole-PR round instead.
-3. The last round row says `clean` at this head. When that row is a whole-PR round and the round row before it is also `clean` at this head, the loop has converged: record the pass (`~/.claude/skills/recap-pr/log.sh --pass codexloop <head> clean`) and exit `STATUS=CLEAN` (on a re-run, `ITERATIONS=0`, and step 4 pushes only what the remote lacks). Otherwise → whole PR.
+3. The last round row says `clean` at this head. Under `--until-clean`, exit `STATUS=CLEAN`. Otherwise, when that row is a whole-PR round and the round row before it is also `clean` at this head, the loop has converged: record the pass (`~/.claude/skills/recap-pr/log.sh --pass codexloop <head> clean`) and exit `STATUS=CLEAN` (on a re-run, `ITERATIONS=0`, and step 4 pushes only what the remote lacks). Otherwise → whole PR.
 
 ### Design pause
 
