@@ -66,7 +66,7 @@ This step starts once steps 1–5 are done on a PR's head with Codex clean on it
 
 Once Standards, Spec and Fable finish, commit their fixes and take them through step 1, whose push waits out the final-pass reviews; then run step 3, which works those reviewers' findings. Steps 4 and 5 follow for what the fixes touch, and this step runs again, on the head they settle on, until its Done holds.
 
-When `codexloop` is the only pass left for this run to clear, confirm the whole PR: run `/codexloop --until-converged --base <base>`. If it moved the head, run step 3 and then this step again.
+When `codexloop` is the only pass left for this run to clear, confirm the whole PR: run `/codexloop --until-converged --base <base>`. If it pushed a new head, run step 3 and then this step again; a head it left unpushed takes step 1's hand-back.
 
 Done when the check, run again, exits 0, or 3 with every pass it names recorded `not-reviewed` by this run; each head's Fable call is logged; every finding is fixed, logged as rejected with a reason, or logged with result `open` as a question for the user; and each final-pass reviewer is done (TAIL.md, **The final pass**, "It's done").
 
