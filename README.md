@@ -3,9 +3,8 @@
 A snapshot of my **Claude Code / Codex** setup, plus the portable, user-authored config so it can be
 recreated on any machine. I run both agents mainly inside **T3 Code**, which gives them its own tools
 for delegation, PRs, CI, the browser and timers; `CLAUDE.md`'s **Inside T3 Code** section says how
-these files defer to it, and the Codex plugin and `codex/bin/` wrappers serve sessions outside T3. I'm migrating toward a leaner, **Codex-centric** workflow and moving **off
-Superpowers and most plugins** — this repo captures what's mine (instructions, skills, commands) and
-documents what's third-party (so I know what I'm dropping vs. keeping).
+these files defer to it, and the Codex plugin and `codex/bin/` wrappers serve sessions outside T3. This repo captures what's mine (instructions, skills, commands) and
+documents what's third-party.
 
 > **No secrets in this repo.** `codex/config.toml.example` is redacted; real tokens live only in
 > `~/.codex/config.toml`, Doppler, and the various CLI auth stores.
@@ -70,7 +69,7 @@ nothing to lose and needs no prompt.
   main checkout (`~/code/kstack`), so a merged change applies once that checkout pulls; a machine that
   keeps a copy instead syncs it per
   [Syncing kstack onto a local install](#syncing-kstack-onto-a-local-install--the-human-decides-what-is-lost).
-- Contents (13 sections): **Writing to me** (plain English for a reader who hasn't seen the code),
+- Contents (13 sections): **Writing to me** (plain English for a reader who hasn't seen the code; every question stands on its own),
   **Acting on your own** (reversible steps without asking; production changes, money and taste calls
   come to me), **Technical decisions** (quality over dev-cost), **Operational work**
   (simplest direct path; no machinery until it's justified), **Bug fixes** (reproduce E2E first),
@@ -80,7 +79,8 @@ nothing to lose and needs no prompt.
   refs), **Inside T3 Code** (how to tell, and T3's instructions decide how while these decide what),
   **Picking the right models** (per-model cost/intelligence/taste table + routing, inside and outside
   T3), **Large subagent fan-outs** (explain tradeoffs and get approval before swarming), **Browser
-  automation** (`agent-browser` for the agent's own checks; T3's browser for browser work I ask for).
+  automation** (`agent-browser` for testing our apps, Ardia for tasks on sites I'm signed in to, T3's browser for
+  pages I ask to watch).
 
 ## 2. Custom slash commands (`commands/`)
 
@@ -229,7 +229,8 @@ Documented so I know what each provides when deciding keep/drop. Reinstall from 
 |-------|--------------|-------|
 | `gh-axi` | GitHub via the `gh-axi` CLI (issues, PRs, runs, releases, raw API). | keep — commands lean on it |
 | `lavish` | Rich reviewable HTML artifacts via `lavish-axi` CLI (annotate + send feedback). | keep |
-| `agent-browser` | Discovery stub from [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser/tree/main/skills/agent-browser); points agents at `agent-browser skills get core`. The driver for agents' own checks; inside T3, browser work I ask for uses T3's browser. | keep — required by no-mistakes |
+| `agent-browser` | Discovery stub from [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser/tree/main/skills/agent-browser); points agents at `agent-browser skills get core`. The driver for testing our apps. | keep — required by no-mistakes |
+| `ardia` | Drives my own signed-in Ardia browser, for tasks on websites. | keep |
 | `browser-use` | Browser-Use SDK / library reference. | optional |
 | `excalidraw-diagram-generator` | Excalidraw diagrams from NL. | optional |
 | `find-skills` | Discover/install agent skills. | optional |
@@ -237,21 +238,16 @@ Documented so I know what each provides when deciding keep/drop. Reinstall from 
 
 (`wide-event-logging` was moved into this repo — see **Custom skills** above.)
 
-## 6. Plugins & marketplaces — what I'm migrating OFF
+## 6. Plugins & marketplaces
 
-Installed (`~/.claude/plugins/installed_plugins.json`). Only **`context-mode`** is in `enabledPlugins`;
-the rest are default-on when installed.
+Installed plugins are listed in `~/.claude/plugins/installed_plugins.json`. These are enabled for every project:
 
-| Plugin (marketplace) | Provides | Migration note |
-|----------------------|----------|----------------|
-| **superpowers-extended-cc** (6.0.4-dev) | `brainstorming`, `writing-plans`, `subagent-driven-development`, `finishing-a-development-branch`, `using-git-worktrees`, `requesting-code-review`, … | **The big drop.** Losing it means losing the brainstorm→spec→plan→subagent pipeline — replicate only the parts I want as plain skills/commands. |
-| **context-mode** (1.0.168) | Context-window protection (`ctx_*` tools), session memory, SessionStart guidance. | **Keep** — context-window protection + session memory across compaction. |
-| **claude-code-builder** | `/create-skill`, `/create-plugin` (how the no-mistakes skills were scaffolded). | Keep for authoring skills. |
-| **claude-code-warp** | `warp`. | Optional. |
-| **claude-plugins-official** | `context7` (live docs), `playwright` (MCP browser), `pyright-lsp`, `typescript-lsp`, `sentry`, `linear`. | Keep LSPs + context7 + linear/sentry MCP; playwright is superseded by agent-browser for my use. |
-
-Marketplaces: `superpowers-marketplace`, `superpowers-extended-cc-marketplace`, `claude-code-builder`,
-`claude-code-warp`, `claude-plugins-official`, `context-mode`.
+| Plugin (marketplace) | Provides |
+|----------------------|----------|
+| **context-mode** (`context-mode`) | Context-window protection (`ctx_*` tools) and session memory across compaction. |
+| **codex** (`openai-codex`) | Codex reviews and tasks from Claude Code outside T3; `/codexloop` drives it. |
+| **sentry** (`claude-plugins-official`) | Sentry skills and MCP server. |
+| **typescript-lsp** (`claude-plugins-official`) | TypeScript language server. |
 
 ## 7. MCP servers
 
@@ -268,8 +264,7 @@ Chromium (`recap-pr/test-render.sh` draws the recap page in it), `doppler` (secr
 
 ## 9. Hooks
 
-`~/.claude/hooks/context-mode-cache-heal.mjs`, plus SessionStart / PreCompact hooks contributed by
-context-mode and superpowers. (Dropping those plugins drops their hooks too.)
+The context-mode plugin contributes its own hooks, such as SessionStart and PreToolUse.
 
 ## 10. Recreate from scratch
 
@@ -285,4 +280,4 @@ context-mode and superpowers. (Dropping those plugins drops their hooks too.)
    `neonctl auth`).
 7. Wire MCP servers (Linear, Neon, …) into Claude Code. Follow section 4 to configure the
    [Codex servers](#7-mcp-servers) in `~/.codex/config.toml`.
-8. (Optional, being phased out) reinstall plugins from their marketplaces.
+8. Reinstall the plugins in section 6 from their marketplaces.

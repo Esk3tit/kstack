@@ -4,6 +4,8 @@
 
 Write replies, questions and reports to me in plain English, for a reader who hasn't seen the code or the tickets. Describe a change by what a user would see. The first time you use a term from the code, glossary, design docs or tickets, define it in a few words or use an everyday word instead; when you cite an issue or PR number, say what it is. Give a concrete example for an abstract point, and show each option when I'm choosing between visual ones.
 
+A question to me stands on its own every time you raise it, reminders and relays included: what it's about, the options with an example, your recommendation, and any picture, shown in this thread.
+
 ## Acting on your own
 
 - **Do, and tell me after:** the reversible steps a task implies, such as committing and pushing your own branch, opening its PR, filing a follow-up issue once you've searched for a duplicate, and deleting your own merged branches and worktrees (the permission skills ask for before deleting a branch). Read production through a read-only path: its pages, deploy status, logs, a read-only database connection. Where a read-only connection exists, use it; its write-capable twin needs my yes even for a read.
@@ -82,7 +84,7 @@ How to apply:
 
 Outside T3, using Codex inside workflows and subagents:
 - **Always run long Codex work in the background.** Any Codex job that could plausibly run more than a few minutes must use the plugin's background path (`/codex:review --background`, `/codex:adversarial-review --background`, or `task --background` behind `/codex:rescue`), which spawns a detached worker that survives past Bash's ~10-minute timeout. A synchronous run that trips that timeout tears the call down and we lose all output — never risk that. Launch in the background, then poll `/codex:status` and collect the result with `/codex:result` (or `--wait` only when the work is genuinely small).
-- **Isolate parallel write-capable Codex agents in their own git worktrees.** The Codex plugin runs in the shared checkout — verified: it does NOT create its own worktrees (it resolves to the repo root/cwd and edits in place). So when fanning out multiple `--write` implementation agents over GPT in parallel, give each one an isolated worktree (e.g. Workflow's `isolation: 'worktree'`) so their edits don't collide in the shared tree. Serial single-agent runs don't need this. Re-verify the plugin's behavior if its version changes, in case it starts managing worktrees itself.
+- **Isolate parallel write-capable Codex agents in their own git worktrees.** The Codex plugin edits the shared checkout in place. So when fanning out multiple `--write` implementation agents over GPT in parallel, give each one an isolated worktree (e.g. Workflow's `isolation: 'worktree'`) so their edits don't collide in the shared tree. Serial single-agent runs don't need this.
 
 ## Large subagent fan-outs — ask before spawning
 
@@ -94,4 +96,8 @@ A handful of targeted background subagents for independent work is not a swarm a
 
 ## Browser Automation
 
-Use `agent-browser` for web automation. Inside T3, browser work I ask for or want to watch uses T3's `preview_*` browser, by its rules; your own checks of a UI (before calling it fixed, and every no-mistakes run) stay on `agent-browser`, headless and out of my way.
+What the work is decides the browser, inside T3 too:
+
+- **Testing our apps** is stateless: `agent-browser`, headless and out of my way. That covers your own checks of a UI (before calling it fixed) and every no-mistakes run, test logins included.
+- **A task you do for me on a website** is stateful: the `ardia` skill, which drives my own signed-in browser, such as configuring a hosting account.
+- **A page I ask to watch in T3** uses its `preview_*` browser, by its rules.
