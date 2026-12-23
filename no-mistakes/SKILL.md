@@ -39,8 +39,8 @@ BE="$HOME/.claude/skills/no-mistakes-backend"    # backend specialist
 The loader discovers `.no-mistakes.json` by walking up from CWD, else `~/.no-mistakes/<project>.json`,
 and exports the `NM_*`/`NMF_*`/`PORTER_*` targets. **If it exits non-zero (no/invalid config) →
 `NOMISTAKES_STATUS=BLOCKED reason=needs-config`**, point the user at `no-mistakes/config/README.md` + the
-`no-mistakes/config/examples/*`, and do not proceed. This skill is now project-agnostic — every target
-(apps/org/DB/preview platform/auth) comes from that config, nothing is baked into the playbook.
+`no-mistakes/config/examples/*`, and do not proceed. Every target
+(apps/org/DB/preview platform/auth) comes from that config.
 
 Own harness at `$H/harness/...` (`resolve-preview.sh`, `post-fullstack.mjs`). For the detailed
 frontend / backend flows, follow the specialist playbooks (`$FE/SKILL.md`, `$BE/SKILL.md`) and reuse

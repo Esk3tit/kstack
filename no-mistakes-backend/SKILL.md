@@ -297,7 +297,7 @@ With no open PR, leave out `--pr <N>`. The poster redacts with the config it loa
 loads it posts nothing and keeps `summary.md` (`pr_post=failed`); the print step then reports that
 instead of printing a line.
 
-It posts on **two idempotent surfaces** (uniform with `no-mistakes-frontend`, so a future fullstack router gets
+It posts on **two idempotent surfaces** (uniform with `no-mistakes-frontend`, so the `no-mistakes` router gets
 one shape from both skills):
 
 1. **Compact body block** spliced at the **top of the PR description** via

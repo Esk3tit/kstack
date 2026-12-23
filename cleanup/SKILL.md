@@ -14,7 +14,6 @@ Use process ancestry, working directories, command references, start times, list
 - Inside T3, inspect live runs and use app-owned cancellation for an owned task: `task_cancel` for a delegated child (it also stops that child's own delegates), `t3_preview_close` for a browser tab this session opened. A completed turn can still have live children or a retained background job.
 - For Codex Companion brokers, follow [BROKERS.md](BROKERS.md) to inspect loaded threads and active jobs without starting a broker. An active or busy broker stays running. Use its existing shutdown path for a confirmed finished owner, then verify the captured descendants exited.
 - For Python workers and preview servers, check their controller, child processes, jobs, and served paths. An interpreter in one worktree can run with a different working directory.
-- For local PRC Docker resources, use `test-prc-locally` and its exact session/compose-project labels. Other projects remain untouched.
 
 Keep raw process arguments and session data local and private. Report relevant identities and state without credentials.
 

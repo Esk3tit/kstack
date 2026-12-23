@@ -139,7 +139,7 @@ same (still tagged) page. It reuses the overflow logic from `$FE/harness/audit-m
   content is visibly lost at 320px.
 - Horizontal scroll that does **not** hide a required control → **finding**.
 
-Capture a 320px screenshot as evidence. (200% text zoom / WCAG 1.4.4 is **deferred** — see CONTEXT.)
+Capture a 320px screenshot as evidence. (200% text zoom / WCAG 1.4.4 is **deferred** — see `GLOSSARY.md`.)
 
 ## 6. Static WCAG layer (axe-core — cheap bolt-on)
 

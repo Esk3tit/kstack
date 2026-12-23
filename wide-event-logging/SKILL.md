@@ -26,17 +26,9 @@ Traditional logging is optimized for writing, not querying. Wide events flip thi
  "db_query_duration_ms": 45.2, "user_tier": "enterprise"}
 ```
 
-## When to Use This Skill
-
-- Adding logging to a new Python/FastAPI service
-- Refactoring existing scattered logging
-- Implementing observability or monitoring
-- User mentions: logging, structured logging, canonical logs, wide events
-- Improving debugging or incident response capabilities
-
 ## Implementation Checklist
 
-Follow these steps in order. Mark each complete before proceeding.
+Follow these steps in order.
 
 ### Phase 1: Setup Logging Infrastructure
 
@@ -111,7 +103,7 @@ Follow these steps in order. Mark each complete before proceeding.
 | Low cardinality only | Can't debug specific users | Include user_id, request_id |
 | Missing business context | Technical data only | Add domain-specific fields |
 | Log-and-throw | Duplicate error logging | Let middleware handle errors |
-| F-string in logs | Performance overhead | Use lazy %s formatting |
+| Values inside the message string | Can't filter or group by them | Pass each value as an event field |
 | Logging sensitive data | Security risk | Implement redaction |
 
 ## Sampling Strategy
@@ -140,9 +132,8 @@ Never use uniform random sampling. Use tail-based sampling after request complet
 **references/** - Code templates loaded when implementing:
 - `context.py` - Full RequestContext dataclass with all fields
 - `config.py` - Structlog configuration for dev/prod
-- `middleware.py` - Complete WideEventMiddleware implementation
+- `middleware.py` - Complete WideEventMiddleware implementation, plus `SampledWideEventMiddleware` for tail-based sampling
 - `usage.py` - Example endpoint handler integration
-- `sampling.py` - Tail-based sampling implementation
 - `security.py` - Redaction and sanitization utilities
 
 ## Quick Start Example

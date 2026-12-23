@@ -118,7 +118,6 @@ Done when the round has started or the run has exited `PAUSED`.
 
 1. **Preflight — validate environment and inputs:**
    - Pick the reviewer for this harness and run its ready check, if it has one.
-   - Confirm working tree is clean or changes are committed (abort if dirty untracked fixes in progress).
    - Determine base branch: explicit `--base` arg wins; otherwise auto-detect via `git symbolic-ref refs/remotes/origin/HEAD` (falls back to `master` then `main`). Confirm it exists.
    - Parse optional `--max-iterations` (default 5), `--model` (default: the reviewer's), and `--scope` (default `auto`).
    - Determine the review target:
