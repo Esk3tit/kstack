@@ -99,5 +99,6 @@ A handful of targeted background subagents for independent work is not a swarm a
 What the work is decides the browser, inside T3 too:
 
 - **Testing our apps** is stateless: `agent-browser`, headless and out of my way. That covers your own checks of a UI (before calling it fixed) and every no-mistakes run, test logins included.
-- **A task you do for me on a website** is stateful: the `ardia` skill, which drives my own signed-in browser, such as configuring a hosting account.
-- **A page I ask to watch in T3** uses its `preview_*` browser, by its rules.
+- **A task you do for me on a website, or a page I want to watch,** is stateful: the `ardia` skill, which drives my own signed-in browser, such as configuring a hosting account.
+
+T3's `preview_*` browser has none of my logins or my password manager: use it only when I name it.

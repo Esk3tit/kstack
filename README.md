@@ -79,8 +79,8 @@ nothing to lose and needs no prompt.
   refs), **Inside T3 Code** (how to tell, and T3's instructions decide how while these decide what),
   **Picking the right models** (per-model cost/intelligence/taste table + routing, inside and outside
   T3), **Large subagent fan-outs** (explain tradeoffs and get approval before swarming), **Browser
-  automation** (`agent-browser` for testing our apps, Ardia for tasks on sites I'm signed in to, T3's browser for
-  pages I ask to watch).
+  automation** (`agent-browser` for testing our apps, Ardia for tasks on websites and pages I want to
+  watch, T3's browser only when I name it).
 
 ## 2. Custom slash commands (`commands/`)
 
