@@ -132,6 +132,8 @@ def was_replaced(run, runs, checks):
     for later in runs:
         if later is run or later["path"] != run["path"] or later["run_started_at"] < run["run_started_at"]:
             continue
+        if later["run_started_at"] == run["run_started_at"] and later["conclusion"] == "cancelled":
+            continue
         ran = {name for name, result in checks.get(later["check_suite_id"], {}).items() if result not in ("cancelled", "skipped")}
         if later["status"] != "completed" or left <= ran:
             return True
