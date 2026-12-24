@@ -244,6 +244,7 @@ check "--checks: a later run still going makes it pending, not red" "$(later_run
 check "--checks: a later run that failed one of those checks is red" "$(later_run 'windows\tcompleted\tfailure\t2\t4\nCheck\tcompleted\tfailure\t2\t5\n' 'CI\tcompleted\tfailure\t2\t6')" "3 verdict: red"
 check "--checks: a later run that left one of those checks out replaces nothing" "$(later_run 'Check\tcompleted\tsuccess\t2\t5\n' 'CI\tcompleted\tsuccess\t2\t6')" "3 verdict: red"
 check "--checks: a later run that skipped one of those checks replaces nothing" "$(later_run 'windows\tcompleted\tskipped\t2\t4\nCheck\tcompleted\tsuccess\t2\t5\n' 'CI\tcompleted\tsuccess\t2\t6')" "3 verdict: red"
+check "--checks: a run started in the same second that passed those checks replaces it" "$(later_run "$ran" 'CI\tcompleted\tsuccess\t2\t5')" "0 verdict: green"
 check "--checks: a pass from before the cancelled attempt started replaces nothing" "$(later_run "$ran" 'CI\tcompleted\tsuccess\t2\t4')" "3 verdict: red"
 check "--checks: another workflow's later run replaces nothing" "$(later_run "$ran" 'Docs\tcompleted\tsuccess\t2\t6')" "3 verdict: red"
 check "--checks: a run that failed on its own still counts" "$(later_run "$ran" 'CI\tcompleted\tsuccess\t2\t6' failure)" "3 verdict: red"

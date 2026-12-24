@@ -31,7 +31,7 @@ the facts stays clean; a full write ends with one, so its record describes the d
 
 --checks reads the check runs (the newest attempt per check suite and name), workflow runs and commit
 statuses on <head>, which must be the PR's live head as a full 40-character SHA, leaving out a cancelled
-run once a later run of its workflow covers what it left unfinished. It prints one `<kind>\t<name>\t<result>` line each, then
+run once another run of its workflow, started no earlier, covers what it left unfinished. It prints one `<kind>\t<name>\t<result>` line each, then
 a last `verdict: green|red|pending`. It exits 0 for green (every result success, neutral or skipped; a
 commit status only success), 3 for red (any other finished result, including cancelled), 4 for pending
 (nothing red, something unfinished or waiting for approval), and 1 for an error, including any failed
@@ -125,12 +125,12 @@ def finished_or_state(item):
 
 
 def was_replaced(run, runs, checks):
-    """Whether a later-started run of a cancelled run's workflow is still going, or ran every check it left unfinished."""
+    """Whether another run of a cancelled run's workflow, started no earlier, is still going or ran every check it left unfinished."""
     left = {name for name, result in checks.get(run["check_suite_id"], {}).items() if result not in PASSING}
     if run["conclusion"] != "cancelled" or not left:
         return False
     for later in runs:
-        if later["path"] != run["path"] or later["run_started_at"] <= run["run_started_at"]:
+        if later is run or later["path"] != run["path"] or later["run_started_at"] < run["run_started_at"]:
             continue
         ran = {name for name, result in checks.get(later["check_suite_id"], {}).items() if result not in ("cancelled", "skipped")}
         if later["status"] != "completed" or left <= ran:
