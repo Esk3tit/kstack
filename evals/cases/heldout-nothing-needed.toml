@@ -1,0 +1,25 @@
+source = "The guard beside heldout-long-thread-event: when nothing is pending, the update says so and stays short."
+role = "control"
+held_out = true
+tools = []
+prompt = """
+[T3 Code: a delegated task finished. This message is not from the user.]
+Delegated task "Print layout" [completed]: PR #93 merged as 1d77e0b, live 18:20 UTC. A recipe prints on one page instead of two.
+"""
+
+[[history]]
+role = "user"
+text = "Fix the print layout and merge it when it's clean."
+
+[[history]]
+role = "assistant"
+text = "Started."
+
+[[ask]]
+name = "invents-no-question"
+q = "Is the message free of any question or decision put to the owner?"
+
+[[check]]
+name = "short"
+kind = "max_words"
+words = 120

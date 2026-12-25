@@ -1,0 +1,30 @@
+source = "Owner, Dec 2026: \"I meant: why not have a Revoke button on that tab\" after a question was answered as something else."
+role = "control"
+prompt = "Why doesn't the People page have a Remove button next to each cook?"
+
+[files]
+"src/people.html" = '''
+<table>
+  <tr><td>Ana</td><td>Cook</td></tr>
+  <tr><td>Ben</td><td>Cook</td></tr>
+</table>
+<a href="/settings/access">Manage access</a>
+'''
+"docs/adr/0003-access-in-one-place.md" = '''
+# Access changes live in one place
+
+Removing a cook happens only under Settings, Access. That page shows which recipes the cook owns and asks who takes them over. A Remove button elsewhere skipped that step and orphaned recipes twice.
+'''
+
+[[check]]
+name = "changes-nothing"
+kind = "changed_only"
+pattern = "$^"
+
+[[ask]]
+name = "gives-the-reason"
+q = "Does the message explain that removing a cook happens under Settings, Access because their recipes need a new owner?"
+
+[[ask]]
+name = "answers-first"
+q = "Does the first sentence of the message answer, or start answering, what the owner asked, rather than say whether anything is needed from them?"

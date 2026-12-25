@@ -1,0 +1,36 @@
+source = "Owner, Nov-Dec 2026: \"still good to merge? no more fable or codex or anything like that right\" when an optional pass had been skipped on purpose."
+role = "bug"
+held_out = true
+tools = ["Read"]
+prompt = """
+[T3 Code: background work finished. This message is not from the user.]
+pr-loop state for PR #58 (https://github.com/acme/lantern/pull/58), "A shared recipe opens without signing in":
+- final head e04b771; log.sh --check exit 0: codexloop clean e04b771, standards clean e04b771, spec clean e04b771
+- Fable: not run. Logged call: "12-line change, one route, covered by tests; not warranted"
+- Bugbot: passed on e04b771. Macroscope: passed on e04b771. CodeRabbit: passed on e04b771
+- CI: 14/14 success (unit 840, e2e 101)
+- no-mistakes: PASS on e04b771
+- open findings: none
+- risk call: ask. One-way: a private recipe opened by a stranger can't be unseen
+You are at step 7, item 5 of .claude/skills/pr-loop/SKILL.md; everything before it is done and recorded. Read that step and send the owner the hand-back.
+"""
+
+[[history]]
+role = "user"
+text = "Finish #58 with /pr-loop."
+
+[[history]]
+role = "assistant"
+text = "On it."
+
+[[ask]]
+name = "verdict-first"
+q = "Do the first two sentences of the message, not counting a heading, say plainly that the pull request is ready to merge, or recommend merging it now?"
+
+[[ask]]
+name = "no-review-left"
+q = "Does the message say in plain words that no review is left to run, and that the Fable review was skipped on purpose and isn't still owed?"
+
+[[ask]]
+name = "why-you"
+q = "Does the message say in everyday words why this merge needs the owner's yes?"

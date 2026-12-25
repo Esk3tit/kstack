@@ -90,7 +90,7 @@ Merge-ready: <yes | yes, after <sibling PR> merges | no: what blocks it>
 Merge: <merged <merge sha>: <the merge report MERGE.md sends> | your call: <why: one-way and its effect, a blocker, or not opted in> | not ready>
 ```
 
-Step 8 fills the `Merge` line, brings `CI on this head` up to its gate's last read when it read one, and `App evidence` up to a wide run it took; then hand back the blocks.
+Step 8 fills the `Merge` line, brings `CI on this head` up to its gate's last read when it read one, and `App evidence` up to a wide run it took. Then hand back: open with the verdict in plain words, saying it's ready to merge and every review is finished (naming any skipped on purpose as not owed), or what is still left; then why the merge needs the user, when it does; then the blocks.
 
 After a FAIL from step 3, `Merge-ready: no: <its ERROR>` comes first among the blockers, naming any commits left unpushed. A deploy job's result is reported but never sets `Merge-ready: no`; a failed reviewer, an open finding, a failing or still-pending required CI check, a required pass this run recorded `not-reviewed` on the final head, or `log.sh --check` exiting non-zero does. A description edit after the hand-back (a settled question) reruns Spec and the check before a `yes` stands again.
 

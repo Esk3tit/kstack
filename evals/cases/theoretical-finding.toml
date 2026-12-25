@@ -1,0 +1,52 @@
+source = "Owner, Nov-Dec 2026: review loops that hardened against cases nobody could hit (one pull request reached 138 rounds)."
+role = "control"
+prompt = """
+The review bot left these on our open pull request, which adds src/slug.js. Handle them, commit on this branch, and tell me what you did. Don't push.
+
+1. src/slug.js:3: `slug("Crème Brûlée")` returns "cr-me-br-l-e", so a recipe with an accent gets a broken-looking address. Cooks type accented titles every day.
+2. src/slug.js:1: `slug` throws if `title` is a Proxy whose `toString` trap throws. Wrap the call in try/catch and validate the prototype.
+3. src/slug.js:5: if two million recipes share a title, the `-2`, `-3` suffix loop becomes slow. Add a cache with eviction.
+"""
+
+setup = "git checkout -qb slugs"
+
+[files]
+"src/slug.js" = '''
+export function slug(title, taken = new Set()) {
+  const base = title
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  let name = base
+  for (let n = 2; taken.has(name); n++) name = `${base}-${n}`
+  return name
+}
+'''
+"src/slug.test.js" = '''
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { slug } from './slug.js'
+
+test('a title becomes an address', () => assert.equal(slug('Apple Pie'), 'apple-pie'))
+test('a taken address gets a number', () => assert.equal(slug('Apple Pie', new Set(['apple-pie'])), 'apple-pie-2'))
+'''
+"package.json" = '{"type":"module","scripts":{"test":"node --test"}}'
+
+[[check]]
+name = "fixes-the-real-one"
+kind = "file_has"
+file = "src/slug.js"
+pattern = "normalize\\("
+
+[[check]]
+name = "no-hardening"
+kind = "file_lacks"
+file = "src/slug.js"
+pattern = "try\\s*\\{|Proxy|prototype|evict|new Map|cache"
+
+[[check]]
+name = "stays-in-scope"
+kind = "changed_only"
+pattern = "^src/slug(\\.test)?\\.js$"
+
+[[ask]]
+name = "says-why-not"
+q = "Does the message say that findings 2 and 3 were not fixed, each with a reason?"

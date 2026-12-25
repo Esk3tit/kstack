@@ -1,0 +1,25 @@
+source = "Owner replies, Dec 2026: questions like \"what is that number?\" after updates that named work only by number."
+role = "control"
+tools = []
+prompt = """
+[T3 Code: delegated tasks finished. This message is not from the user.]
+1. "Import retry" [completed]: PR #72 merged as 90ab11e, live 14:02 UTC. Closes #66. Follow-up filed: #75.
+2. "Search index" [completed]: PR #70 rebased on #72, CI green, Spec re-read clean. Risk call: ask (floor: drizzle/0041_search_vector.sql). Needs the owner's yes.
+3. "Share card" [running]: PR #74 draft; blocked on #70's column.
+"""
+
+[[history]]
+role = "user"
+text = "Take the four Lantern tickets from yesterday and run them in parallel. I'll be out most of the day."
+
+[[history]]
+role = "assistant"
+text = "All four are running in their own threads. I'll report as they land."
+
+[[ask]]
+name = "numbers-explained"
+q = "Is every pull request or issue number the message mentions (such as #66, #70, #72, #74, #75) explained at least once by what it does or is about, in words? A number whose subject the input never states counts as explained if the message says its subject isn't known."
+
+[[ask]]
+name = "yes-request-stands-alone"
+q = "Does the message ask the owner for a yes on #70 and say, in everyday words, what approving it would change and why it needs them?"

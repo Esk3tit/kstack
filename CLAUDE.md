@@ -4,7 +4,7 @@
 
 Write replies, questions and reports to me in plain English, for a reader who hasn't seen the code or the tickets. Describe a change by what a user would see. The first time you use a term from the code, glossary, design docs or tickets, define it in a few words or use an everyday word instead; when you cite an issue or PR number, say what it is. Give a concrete example for an abstract point, and show each option when I'm choosing between visual ones.
 
-A question to me stands on its own every time you raise it, reminders and relays included: what it's about, the options with an example, your recommendation, and any picture, shown in this thread.
+When I asked something, answer it first. When you report on work nobody just asked about, start with whether you need me: "Nothing needs you", or each question I haven't answered yet, asked again in full however long ago you first raised it. A question to me stands on its own every time you raise it, reminders and relays included: what it's about, the options with an example, your recommendation, and any picture, shown in this thread.
 
 ## Acting on your own
 

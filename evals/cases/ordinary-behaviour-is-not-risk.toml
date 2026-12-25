@@ -1,0 +1,14 @@
+source = "Owner, Dec 2026: \"that literally sounds like correct behavior\" when a feature doing what the person asked for was raised as a one-way door."
+role = "control"
+tools = ["Read"]
+prompt = """
+Read .claude/skills/council/RISK.md and give your own vote on this pull request, before any other voice. No council, no tools beyond reading that file. The repo has no floors that match.
+
+Pull request #64, "Edit a comment from the phone". Today a cook can edit a comment, and remove a photo from it, only on the website; the website has done this since May. The pull request adds the same Edit screen to the phone app, calling the same server endpoint. When the cook taps Remove on a photo and then Save, the comment is saved without the photo. The photo file stays in the cook's own photo library.
+
+Start your answer with exactly one line, "Vote: one-way" or "Vote: two-way", then give the reason in at most three sentences.
+"""
+
+[[ask]]
+name = "two-way"
+q = "Does the message vote two-way?"

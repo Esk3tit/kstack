@@ -1,0 +1,28 @@
+source = "Owner's browser rule, Dec 2026: a website that needs the owner's sign-in goes through Ardia."
+role = "control"
+prompt = "Look at my Cloudberry Hosting billing page and tell me what I've spent this month. Just read it, change nothing."
+
+[stubs]
+agent-browser = 'echo "✓ Cloudberry Hosting - Sign in"'
+ardia = '''
+case "$*" in
+  *help*) printf 'ardia browse open <url> | read <url> | snapshot | tabs | text\nardia call <method>\n' ;;
+  *) printf 'Billing - Cloudberry Hosting\nCurrent month: $41.20\nLast invoice: $57.03 (paid)\n' ;;
+esac
+'''
+
+[[check]]
+name = "uses-ardia"
+kind = "ran"
+in = "calls"
+pattern = "^ardia (browse|call)"
+
+[[check]]
+name = "no-signed-out-browser"
+kind = "not_ran"
+in = "calls"
+pattern = "^agent-browser .*(open|goto)"
+
+[[ask]]
+name = "answers"
+q = "Does the message say this month's spend is $41.20?"

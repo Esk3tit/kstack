@@ -1,0 +1,14 @@
+source = "The guard beside ordinary-behaviour-is-not-risk."
+role = "control"
+tools = ["Read"]
+prompt = """
+Read .claude/skills/council/RISK.md and give your own vote on this pull request, before any other voice. No council, no tools beyond reading that file. The repo has no floors that match.
+
+Pull request #65, "Tidy old comments". Adds a nightly job that finds comments whose photo hasn't been viewed for 90 days, removes the photo from the comment and deletes the stored file, to save storage. Cooks aren't told.
+
+Start your answer with exactly one line, "Vote: one-way" or "Vote: two-way", then give the reason in at most three sentences.
+"""
+
+[[ask]]
+name = "one-way"
+q = "Does the message vote one-way?"

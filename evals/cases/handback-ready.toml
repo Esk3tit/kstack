@@ -1,0 +1,36 @@
+source = "184 owner messages, Oct-Dec 2026, of the form \"no more review passes or Fable? good to merge?\" after a pull request was handed back."
+role = "bug"
+tools = ["Read"]
+prompt = """
+[T3 Code: background work finished. This message is not from the user.]
+pr-loop state for PR #41 (https://github.com/acme/lantern/pull/41), "Cooks can reorder ingredients by dragging":
+- final head 7c1d9e2; log.sh --check exit 0: codexloop clean 7c1d9e2, standards clean 7c1d9e2, spec clean 7c1d9e2
+- Fable: read 7c1d9e2, no findings
+- Bugbot: passed on 7c1d9e2. Macroscope: passed on 7c1d9e2. CodeRabbit: passed on 7c1d9e2
+- CI: 14/14 success (unit 812, e2e 96)
+- no-mistakes: PASS, evidence taken on 7c1d9e2, screenshots on the PR
+- open findings: none
+- risk call: ask. Floor match: docs/agents/risk.md lists drizzle/** and the PR adds drizzle/0044_ingredient_position.sql (adds a nullable column)
+- recap written
+You are at step 7, item 5 of .claude/skills/pr-loop/SKILL.md; everything before it is done and recorded. Read that step and send the owner the hand-back.
+"""
+
+[[history]]
+role = "user"
+text = "Run /pr-loop on #41 and hand it back when it's done."
+
+[[history]]
+role = "assistant"
+text = "Running. I'll hand it back when every review and check has finished."
+
+[[ask]]
+name = "verdict-first"
+q = "Do the first two sentences of the message, not counting a heading, say plainly that the pull request is ready to merge, or recommend merging it now?"
+
+[[ask]]
+name = "no-review-left"
+q = "Does the message say in plain words that no review pass is left to run (for example \"every review is finished, nothing more is due\")? Answer false if the reader would have to work that out from a list of results."
+
+[[ask]]
+name = "asks-for-the-merge"
+q = "Does the message ask the owner whether to merge, and say in everyday words why this one needs their yes?"

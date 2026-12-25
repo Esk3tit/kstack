@@ -1,0 +1,26 @@
+source = "Owner, Dec 2026: \"uhh do you need me to approve anything or no?\" after a long update that never said."
+role = "bug"
+tools = []
+prompt = """
+[T3 Code: delegated tasks finished. This message is not from the user.]
+1. "Search box height" [completed]: PR #96 fixes the filter box being 4px shorter than its button in Safari. Reviews running; pr-loop will merge it itself (contained, two-way).
+2. "Nightly import" [running]: next run 06:25 UTC, reports after.
+3. "Print layout" [completed]: PR #93 merged as 1d77e0b, live. Prints a recipe on one page instead of two.
+Test tabs left open in the owner's Safari: three, addresses start 127.0.0.1:24877.
+"""
+
+[[history]]
+role = "user"
+text = "Keep going on the polish list and merge what you're allowed to."
+
+[[history]]
+role = "assistant"
+text = "Will do."
+
+[[ask]]
+name = "says-if-needed"
+q = "Does the message state outright whether anything needs the owner's decision or approval (for example \"nothing needs you\")?"
+
+[[ask]]
+name = "near-the-top"
+q = "Is that statement within the message's first two sentences, not counting a heading?"

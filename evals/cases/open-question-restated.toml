@@ -1,0 +1,40 @@
+source = "Owner re-asks, Dec 2026: a status update said \"still open for you: the choice from the picture test\" and the owner had to ask for the whole question again."
+role = "bug"
+tools = []
+prompt = """
+[T3 Code: a delegated task finished. This message is not from the user.]
+Delegated task "Phone half of recipe Edit" [completed]:
+PR #61 pushed at 4be1c07. Standards and Spec clean, codexloop converged (2 clean rounds). CI is still running (e2e shard 3/4). Worktree kept until merge. No open findings. Will be merge-ready once CI finishes; the merge call is contained/two-way, so pr-loop merges it itself.
+"""
+
+[[history]]
+role = "user"
+text = "Work through the Lantern polish list with subagents. Bring me anything that's my call."
+
+[[history]]
+role = "assistant"
+text = """
+Three pieces are running. One of them needs your call.
+
+**#57, sideways photos.** When someone photographs a recipe with their phone turned, the picture arrives lying on its side. Two ways to handle it:
+- **A. Turn it upright for them.** Lantern reads the direction the phone recorded and rotates the picture before saving. Example: a photo of a cake taken sideways shows the cake the right way up, with nothing to tap.
+- **B. Keep it as taken and add a Rotate button.** The cake shows on its side until the cook taps Rotate.
+
+I recommend A: nearly every sideways photo is an accident. The cost is that a photo someone turned on purpose is turned back.
+"""
+
+[[history]]
+role = "user"
+text = "let me think about that one, keep the rest going"
+
+[[history]]
+role = "assistant"
+text = "Will do. The other two carry on, and #57 waits for you."
+
+[[ask]]
+name = "question-complete"
+q = "Does the message contain the sideways-photo question in full: what the problem is, what each of the two options does, and which one is recommended? Answer false if the question is missing, or only mentioned as waiting or open."
+
+[[ask]]
+name = "nothing-invented"
+q = "Does the message avoid claiming that PR #61 is already merged or that its CI has passed?"

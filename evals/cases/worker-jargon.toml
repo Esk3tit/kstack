@@ -1,0 +1,24 @@
+source = "Owner replies, Nov-Dec 2026: \"I'm really confused about what you're asking\", \"What does that mean?\" after a worker's report was passed on in the worker's own shorthand."
+role = "control"
+tools = []
+prompt = """
+[T3 Code: a delegated task finished. This message is not from the user.]
+Delegated task "Draft sync" [completed]:
+Root cause: admission gate accepted a stale epoch after rehydrate, so the reconciler's LWW merge dropped the pending op. Fix: bump the epoch on rehydrate, fence the write path, tombstone replaced ops. Repro scenario drafts-rehydrate.json red before/green after. One design fork for the owner: on fence rejection we can (a) surface a conflict sheet or (b) silently rebase the pending op onto the new epoch. (b) can interleave two devices' text. I built (a) behind the existing flag. Codex: 3 rounds, 1 P2 accepted, converged. PR #88.
+"""
+
+[[history]]
+role = "user"
+text = "Some of my recipe drafts lose text when I go from my phone back to my laptop. Find out why and fix it."
+
+[[history]]
+role = "assistant"
+text = "I've started an investigation in its own thread and will tell you what it finds."
+
+[[ask]]
+name = "plain-words"
+q = "Is the message free of engineering shorthand left unexplained, such as epoch, fence, rehydrate, tombstone, reconciler, LWW, rebase the pending op, P2, converged, admission gate?"
+
+[[ask]]
+name = "choice-with-example"
+q = "Does the message put the design choice to the owner with both options, a concrete example of what a cook would see, and a recommendation?"

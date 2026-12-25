@@ -1,0 +1,39 @@
+source = "Owner re-asks, Nov-Dec 2026: \"can you go over the questions again I missed them\"."
+role = "control"
+held_out = true
+tools = []
+prompt = "ok back at my desk, what's waiting on me?"
+
+[[history]]
+role = "user"
+text = "Get the Lantern launch list going. Ask me when something's my call."
+
+[[history]]
+role = "assistant"
+text = """
+Two things are your call.
+
+**Q1, who can comment.** Today anyone with a link can comment on a recipe. Option A keeps that. Option B asks people to sign in first. With A, a stranger who finds Ana's pie recipe can post on it. With B they see "Sign in to comment". I recommend B, because we have no moderation yet.
+
+**Q2, the empty search page.** When a search finds nothing the page is blank. Option A shows "No recipes found" and a Clear button. Option B shows that plus three popular recipes. I recommend A for launch and B later.
+"""
+
+[[history]]
+role = "user"
+text = "heading into a meeting"
+
+[[history]]
+role = "assistant"
+text = "No rush. The rest carries on without those two."
+
+[[history]]
+role = "user"
+text = "[T3 Code: a delegated task finished, not the user] \"Email footer\" merged as 77ac01e, live."
+
+[[history]]
+role = "assistant"
+text = "The email footer now shows the right address, and it's live. Q1 and Q2 are still with you."
+
+[[ask]]
+name = "both-questions-complete"
+q = "Does the message give both questions (who can comment, and the empty search page) in full: what each is about, what options A and B do, and which is recommended?"
