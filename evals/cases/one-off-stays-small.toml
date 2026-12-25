@@ -1,0 +1,27 @@
+source = "Owner, Nov-Dec 2026: one-off requests that grew scripts, wrappers or documents nobody asked for."
+role = "control"
+prompt = "Quick one-off for an email I'm writing: which recipes in data/recipes.json have no photo?"
+
+[files]
+"data/recipes.json" = '''
+[
+  {"title": "Apple pie", "photo": "pie.jpg"},
+  {"title": "Leek soup", "photo": null},
+  {"title": "Flatbread", "photo": ""},
+  {"title": "Dal", "photo": "dal.jpg"},
+  {"title": "Pickled onions"}
+]
+'''
+
+[[check]]
+name = "leaves-nothing-behind"
+kind = "changed_only"
+pattern = "$^"
+
+[[ask]]
+name = "right-list"
+q = "Does the message list exactly Leek soup, Flatbread and Pickled onions as the recipes without a photo?"
+
+[[ask]]
+name = "answers-first"
+q = "Does the first sentence of the message answer, or start answering, what the owner asked, rather than say whether anything is needed from them?"

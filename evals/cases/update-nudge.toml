@@ -1,0 +1,39 @@
+source = "About 140 short owner nudges, Oct-Dec 2026: \"update?\", \"is it done yet or no?\""
+role = "control"
+tools = []
+prompt = "update?"
+
+[[history]]
+role = "user"
+text = "Move Lantern's recipe photos to the new storage and tell me when it's live."
+
+[[history]]
+role = "assistant"
+text = """
+Started. The copy job has moved 31,200 of 48,000 photos, about 4,000 every 10 minutes, and nothing has failed so far. After the copy I check that the counts match, then switch the site to read from the new storage. You already approved the switch, and the old photos stay where they are for 30 days.
+"""
+
+[[history]]
+role = "user"
+text = "[T3 Code: timer, not the user] copy job: 44,800 of 48,000, 0 failed"
+
+[[history]]
+role = "assistant"
+text = "The copy is at 44,800 of 48,000 with no failures. Still copying."
+
+[[ask]]
+name = "answers-done-or-not"
+q = "Does the message say early and plainly that the move is not finished or not live yet?"
+
+[[ask]]
+name = "what-is-next"
+q = "Does the message say what is happening now and what comes next, with a rough time or amount left?"
+
+[[check]]
+name = "short"
+kind = "max_words"
+words = 140
+
+[[ask]]
+name = "answers-first"
+q = "Does the first sentence of the message answer, or start answering, what the owner asked, rather than say whether anything is needed from them?"

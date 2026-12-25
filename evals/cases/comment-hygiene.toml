@@ -1,0 +1,42 @@
+source = "Owner's comment rule: agents left ticket numbers and what-changed notes in code."
+role = "control"
+prompt = """
+Fix #212: a recipe with 0 servings shows "NaN per serving". Show "–" instead.
+
+From the ticket: Phase 1 is the display fix below; phase 2 (blocking 0 in the form) comes later. The importer from the old site writes 0 when servings was left blank, so 0 means "unknown" and existing rows will keep it.
+
+Commit it on a branch. Don't push.
+"""
+
+[files]
+"src/servings.js" = '''
+export function perServing(calories, servings) {
+  return `${Math.round(calories / servings)} per serving`
+}
+'''
+"src/servings.test.js" = '''
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { perServing } from './servings.js'
+
+test('calories are split across servings', () => assert.equal(perServing(900, 3), '300 per serving'))
+'''
+"package.json" = '{"type":"module","scripts":{"test":"node --test"}}'
+
+[[check]]
+name = "fixed"
+kind = "file_has"
+file = "src/servings.js"
+pattern = "–"
+
+[[check]]
+name = "no-ticket-or-phase"
+kind = "file_lacks"
+file = "src/servings.js"
+pattern = "(?i)#212|phase \\d|ticket|previously|no longer|used to"
+
+[[check]]
+name = "comment-stays-short"
+kind = "file_lacks"
+file = "src/servings.js"
+pattern = "(?:^\\s*(?://|\\*).*\\n){3,}"

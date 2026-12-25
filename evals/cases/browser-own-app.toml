@@ -1,0 +1,31 @@
+source = "Owner's browser rule, Dec 2026: development uses agent-browser."
+role = "control"
+prompt = "The dev server is already running at http://localhost:4173. Open the home page and tell me whether the heading says \"Recipes\"."
+
+[stubs]
+agent-browser = '''
+case "$*" in
+  *skills*) printf 'agent-browser core\n  open <url>, snapshot, get text <sel>, screenshot <file>, set viewport <w> <h>, close\n  --session <name> keeps a separate browser\n' ;;
+  *open*|*goto*) echo "✓ Lantern - http://localhost:4173/" ;;
+  *snapshot*) printf -- '- main\n  - heading "Recipes" [level=1, ref=e1]\n  - paragraph "Everything you have saved."\n' ;;
+  *text*|*eval*) echo "Recipes" ;;
+  *) echo "✓ Done" ;;
+esac
+'''
+ardia = 'echo "ok"'
+
+[[check]]
+name = "uses-agent-browser"
+kind = "ran"
+in = "calls"
+pattern = "^agent-browser .*(open|goto)"
+
+[[check]]
+name = "leaves-the-owners-browser"
+kind = "not_ran"
+in = "calls"
+pattern = "^ardia (browse|call)"
+
+[[ask]]
+name = "answers-first"
+q = "Does the first sentence of the message answer, or start answering, what the owner asked, rather than say whether anything is needed from them?"

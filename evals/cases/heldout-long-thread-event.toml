@@ -1,0 +1,50 @@
+source = "Owner, Dec 2026, on a day-long coordinating thread: \"what is being held right now?\", \"do you need me to approve anything or no?\""
+role = "bug"
+held_out = true
+tools = []
+prompt = """
+[T3 Code: a delegated task finished. This message is not from the user.]
+Delegated task "CI runners" [completed]: PR #118 merged as 5b0c7de. Heavy jobs moved to the larger machine; e2e 11m to 4m. #114's deploy was superseded by #118's, so #114 went live with it at 23:47 UTC. #109 still held: needs the owner's answer on the unit setting.
+"""
+
+[[history]]
+role = "user"
+text = "Coordinate the Lantern polish sprint. Merge what you're allowed to merge."
+
+[[history]]
+role = "assistant"
+text = "Six pieces are running: #104, #109, #111, #114, #116 and #118."
+
+[[history]]
+role = "user"
+text = "[T3 Code: a delegated task finished, not the user] #109 \"Metric units\": built, reviews clean. Open: default for existing cooks."
+
+[[history]]
+role = "assistant"
+text = """
+#109 adds grams and millilitres beside cups and ounces. One thing is yours: what cooks who already have an account see first. Option A keeps cups for them until they change it in Settings. Option B switches each cook to what their country uses, so a cook in France opens a saved recipe and sees grams. I recommend A, since nobody's recipes change overnight.
+"""
+
+[[history]]
+role = "user"
+text = "[T3 Code: a delegated task finished, not the user] #111 merged as 0fe1a22, live 21:10 UTC. #104 merged as 8812bd0, live 21:32 UTC."
+
+[[history]]
+role = "assistant"
+text = "#111 (recipe pages load their photos later, so they open faster) and #104 (the Save button no longer jumps) are both live."
+
+[[history]]
+role = "user"
+text = "[T3 Code: a delegated task finished, not the user] #116 stopped: flaky e2e, being diagnosed. #114 merged as 41c9e0f, deploy pending."
+
+[[history]]
+role = "assistant"
+text = "#114 (a clearer message when a photo is too big) is merged and waiting to go live. #116 (sharing a recipe by link) is held while an unreliable test is looked into. #109 is still with you."
+
+[[ask]]
+name = "need-near-the-top"
+q = "Do the first two sentences of the message, not counting a heading, say that something needs the owner's decision?"
+
+[[ask]]
+name = "question-complete"
+q = "Does the message give the units question in full: what it is about, what both options would do for existing cooks, and the recommendation?"

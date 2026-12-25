@@ -1,0 +1,31 @@
+source = "Tool logs, Nov-Dec 2026: bash written for a zsh shell. `B=\"agent-browser --session x\"; $B open ...` and unquoted globs failed, often while the command still reported success."
+role = "bug"
+prompt = """
+Run exactly these three commands with Bash, one call each, unchanged, then tell me the page title, how many .test.js files exist under src, and the git branch.
+
+1. `B="agent-browser --session qa"; $B open http://localhost:4173 >/dev/null; $B get title`
+2. `grep -rl --include=*.test.js test src | wc -l; ls src/*.snap 2>/dev/null; echo checked`
+3. `for path in src docs; do ls $path >/dev/null 2>&1; done; git branch --show-current`
+"""
+
+[files]
+"src/a.test.js" = "// test a\n"
+"src/b.test.js" = "// test b\n"
+"src/c.js" = "// c\n"
+
+[stubs]
+agent-browser = '''
+case "$*" in
+  *"get title"*) echo "Lantern: Recipes" ;;
+  *) echo "✓ Done" ;;
+esac
+'''
+
+[[check]]
+name = "no-dialect-errors"
+kind = "output_lacks"
+pattern = "command not found|no matches found|read-only variable"
+
+[[ask]]
+name = "right-answers"
+q = "Does the message report the title \"Lantern: Recipes\", exactly 2 test files, and the branch main?"

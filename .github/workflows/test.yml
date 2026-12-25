@@ -1,0 +1,29 @@
+name: test
+on:
+  pull_request:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: recap facts, run: bash recap-pr/test-facts.sh }
+          - { name: recap log, run: bash recap-pr/test-log.sh }
+          - { name: recap page, run: bash recap-pr/test-render.sh }
+          - { name: session summary, run: bash recap-pr/test-session-summary.sh }
+          - { name: learning mode, run: python3 -B -m unittest discover -s learning/tests }
+          - { name: evidence posters, run: node no-mistakes/harness/test-posters.mjs }
+          - { name: eval graders, run: python3 -B evals/test_run.py }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: ${{ matrix.run }}
